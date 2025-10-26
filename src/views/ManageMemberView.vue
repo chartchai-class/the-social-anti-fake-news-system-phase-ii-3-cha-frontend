@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import type { User } from '@/types'; 
+
 const searchTerm = ref('');
 
 const mockUsers = ref<User[]>([
@@ -58,7 +59,10 @@ const filteredUsers = computed(() => {
   );
 });
 
-function getUserRole(user: User): 'MEMBER' | 'READER' {
+function getUserRole(user: User): 'ADMIN' | 'MEMBER' | 'READER' {
+  if (user.roles.includes('ADMIN')) {
+    return 'ADMIN';
+  }
   if (user.roles.includes('MEMBER')) {
     return 'MEMBER';
   }
@@ -85,12 +89,11 @@ function handleRoleChange(user: User, event: Event) {
 <template>
   <div class="min-h-screen bg-gray-100 p-8">
     <div class="p-8 text-center mb-8">
-      <h1 class="text-5xl font-bold text-black">Manage Member</h1>
+      <h1 class="text-8xl font-bold text-black">Manage Member</h1>
     </div>
 
     <div class="max-w-8xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
       
-      <!--Search Bar -->
       <div class="p-6 border-b border-gray-200">
         <div class="relative">
           <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -113,13 +116,13 @@ function handleRoleChange(user: User, event: Event) {
           <!-- Table Header -->
           <thead class="bg-gray-50 border-b border-gray-200">
             <tr>
-              <th class="px-6 py-4 text-lg font-semibold text-gray-600 uppercase tracking-wider w-2/5">
+              <th class="px-6 py-4 text-xl font-semibold text-gray-600 uppercase tracking-wider w-2/5">
                 ชื่อ (Name)
               </th>
-              <th class="px-6 py-4 text-lg font-semibold text-gray-600 uppercase tracking-wider w-2/5">
+              <th class="px-6 py-4 text-xl font-semibold text-gray-600 uppercase tracking-wider w-2/5">
                 อีเมล (Email)
               </th>
-              <th class="px-6 py-4 text-lg font-semibold text-gray-600 uppercase tracking-wider w-1/5">
+              <th class="px-6 py-4 text-xl font-semibold text-gray-600 uppercase tracking-wider w-1/5">
                 สถานะ (Status)
               </th>
             </tr>
@@ -139,21 +142,23 @@ function handleRoleChange(user: User, event: Event) {
                     <img class="h-10 w-10 rounded-full object-cover" :src="user.profileImageUrl!" alt="Profile" />
                   </div>
                   <div class="ml-4">
-                    <div class="text-lg font-medium text-gray-900">{{ user.firstname }} {{ user.lastname }}</div>
+                    <div class="text-xl font-medium text-gray-900">{{ user.firstname }} {{ user.lastname }}</div>
                     <div class="text-sm text-gray-500" v-if="user.roles.includes('ADMIN')">(Admin)</div>
                   </div>
                 </div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-lg text-gray-900">{{ user.email }}</div>
+                <div class="text-xl text-gray-900">{{ user.email }}</div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
-    
+            
                 <select
                   class="rounded-lg border-2 shadow-sm font-medium transition-all text-base
+                         py-2 px-4
                          focus:ring-2 focus:ring-offset-2
                          disabled:opacity-70 disabled:bg-gray-200 disabled:cursor-not-allowed"
                   :class="{
+                    'text-indigo-700 bg-indigo-100 border-indigo-300 focus:ring-indigo-500': getUserRole(user) === 'ADMIN',
                     'text-green-700 bg-green-100 border-green-300 focus:ring-green-500': getUserRole(user) === 'MEMBER',
                     'text-gray-700 bg-gray-100 border-gray-300 focus:ring-gray-500': getUserRole(user) === 'READER'
                   }"
@@ -161,6 +166,8 @@ function handleRoleChange(user: User, event: Event) {
                   :value="getUserRole(user)"
                   @change="handleRoleChange(user, $event)"
                 >
+                  <!-- Conditionally show Admin option only if the user is an Admin -->
+                  <option v-if="getUserRole(user) === 'ADMIN'" value="ADMIN">Admin</option>
                   <option value="READER">Reader</option>
                   <option value="MEMBER">Member</option>
                 </select>

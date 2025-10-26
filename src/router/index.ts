@@ -8,6 +8,7 @@ import NetworkErrorView from '@/views/NetworkErrorView.vue'
 import nProgress from 'nprogress'
 import NewsService from '@/services/NewsService'
 import CommentListView from '@/views/news/CommentListView.vue'
+import LoginView from '@/views/LoginView.vue'
 import { useNewsStore } from '@/stores/new'
 
 const router = createRouter({
@@ -17,6 +18,11 @@ const router = createRouter({
       path: '/',
       name: 'home-view',
       component: HomeView
+    },
+    {
+      path: '/login',
+      name: 'login',
+      component: LoginView,
     },
     {
       path: '/news/:id',

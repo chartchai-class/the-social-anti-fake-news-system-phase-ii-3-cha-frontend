@@ -22,6 +22,13 @@ export interface Comment {
   createdAt: string;
 }
 
+export interface User {
+  id: number
+  name: string
+  email: string
+  roles: string[]
+}
+
 
 export interface MessageState {
   messages: string

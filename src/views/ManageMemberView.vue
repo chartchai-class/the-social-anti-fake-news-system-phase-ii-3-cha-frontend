@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import type { User } from '@/types'; // Import the new User type
+import { ref, computed } from 'vue';
+import type { User } from '@/types'; 
+const searchTerm = ref('');
 
-// Hardcoded mock data to build the UI
 const mockUsers = ref<User[]>([
   {
     id: 1,
@@ -46,7 +46,18 @@ const mockUsers = ref<User[]>([
   }
 ]);
 
-// Helper to determine the displayed role
+const filteredUsers = computed(() => {
+  if (!searchTerm.value) {
+    return mockUsers.value;
+  }
+  const lowerSearch = searchTerm.value.toLowerCase();
+  return mockUsers.value.filter(user =>
+    user.firstname.toLowerCase().includes(lowerSearch) ||
+    user.lastname.toLowerCase().includes(lowerSearch) ||
+    user.email.toLowerCase().includes(lowerSearch)
+  );
+});
+
 function getUserRole(user: User): 'MEMBER' | 'READER' {
   if (user.roles.includes('MEMBER')) {
     return 'MEMBER';
@@ -54,16 +65,12 @@ function getUserRole(user: User): 'MEMBER' | 'READER' {
   return 'READER';
 }
 
-// Mock function for handling the change
 function handleRoleChange(user: User, event: Event) {
   const selectElement = event.target as HTMLSelectElement;
   const newRole = selectElement.value as 'MEMBER' | 'READER';
   
-  // In this mockup, we'll just log the change.
-  // In the real app, this would call UserService.
   console.log(`Simulating role change for ${user.firstname}: set to ${newRole}`);
   
-  // To make the UI feel real, we can update the mock data
   const userInRef = mockUsers.value.find(u => u.id === user.id);
   if (userInRef) {
     if (newRole === 'MEMBER') {
@@ -77,25 +84,42 @@ function handleRoleChange(user: User, event: Event) {
 
 <template>
   <div class="min-h-screen bg-gray-100 p-8">
-    <!-- Green Header -->
-    <div class="bg-[#19B917] p-8 shadow-lg text-center -m-8 mb-8">
-      <h1 class="text-5xl font-bold text-white">Manage Member</h1>
+    <div class="p-8 text-center mb-8">
+      <h1 class="text-5xl font-bold text-black">Manage Member</h1>
     </div>
 
-    <!-- User Table -->
-    <div class="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
+    <div class="max-w-8xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
+      
+      <!--Search Bar -->
+      <div class="p-6 border-b border-gray-200">
+        <div class="relative">
+          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+            </svg>
+          </div>
+          <input 
+            type="text" 
+            v-model="searchTerm"
+            placeholder="Search by name or email..."
+            class="w-full pl-10 pr-4 py-3 rounded-xl border-2 border-gray-300 focus:ring-green-500 focus:border-green-500 transition bg-[#78788029]"
+          />
+        </div>
+      </div>
+
+      <!-- User Table -->
       <div class="overflow-x-auto">
         <table class="w-full text-left table-auto">
           <!-- Table Header -->
           <thead class="bg-gray-50 border-b border-gray-200">
             <tr>
-              <th class="px-6 py-4 text-sm font-semibold text-gray-600 uppercase tracking-wider">
+              <th class="px-6 py-4 text-lg font-semibold text-gray-600 uppercase tracking-wider w-2/5">
                 ชื่อ (Name)
               </th>
-              <th class="px-6 py-4 text-sm font-semibold text-gray-600 uppercase tracking-wider">
+              <th class="px-6 py-4 text-lg font-semibold text-gray-600 uppercase tracking-wider w-2/5">
                 อีเมล (Email)
               </th>
-              <th class="px-6 py-4 text-sm font-semibold text-gray-600 uppercase tracking-wider">
+              <th class="px-6 py-4 text-lg font-semibold text-gray-600 uppercase tracking-wider w-1/5">
                 สถานะ (Status)
               </th>
             </tr>
@@ -103,28 +127,35 @@ function handleRoleChange(user: User, event: Event) {
 
           <!-- Table Body -->
           <tbody class="divide-y divide-gray-200">
-            <tr v-for="user in mockUsers" :key="user.id" class="hover:bg-gray-50 transition-colors">
+            <tr vBlock v-if="filteredUsers.length === 0">
+              <td colspan="3" class="text-center py-12 text-gray-500">
+                No members found matching your search.
+              </td>
+            </tr>
+            <tr v-for="user in filteredUsers" :key="user.id" class="hover:bg-gray-50 transition-colors">
               <td class="px-6 py-4 whitespace-nowrap">
                 <div class="flex items-center">
                   <div class="flex-shrink-0 h-10 w-10">
-                    <img class.="h-10 w-10 rounded-full object-cover" :src="user.profileImageUrl!" alt="Profile" />
+                    <img class="h-10 w-10 rounded-full object-cover" :src="user.profileImageUrl!" alt="Profile" />
                   </div>
                   <div class="ml-4">
-                    <div class="text-sm font-medium text-gray-900">{{ user.firstname }} {{ user.lastname }}</div>
+                    <div class="text-lg font-medium text-gray-900">{{ user.firstname }} {{ user.lastname }}</div>
                     <div class="text-sm text-gray-500" v-if="user.roles.includes('ADMIN')">(Admin)</div>
                   </div>
                 </div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-sm text-gray-900">{{ user.email }}</div>
+                <div class="text-lg text-gray-900">{{ user.email }}</div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
-                <!-- Role Dropdown -->
+    
                 <select
-                  class="rounded-lg border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 text-sm"
+                  class="rounded-lg border-2 shadow-sm font-medium transition-all text-base
+                         focus:ring-2 focus:ring-offset-2
+                         disabled:opacity-70 disabled:bg-gray-200 disabled:cursor-not-allowed"
                   :class="{
-                    'text-green-700 bg-green-100 border-green-300': getUserRole(user) === 'MEMBER',
-                    'text-gray-700 bg-gray-100 border-gray-300': getUserRole(user) === 'READER'
+                    'text-green-700 bg-green-100 border-green-300 focus:ring-green-500': getUserRole(user) === 'MEMBER',
+                    'text-gray-700 bg-gray-100 border-gray-300 focus:ring-gray-500': getUserRole(user) === 'READER'
                   }"
                   :disabled="user.roles.includes('ADMIN')"
                   :value="getUserRole(user)"
@@ -134,6 +165,7 @@ function handleRoleChange(user: User, event: Event) {
                   <option value="MEMBER">Member</option>
                 </select>
                 <div v-if="user.roles.includes('ADMIN')" class="text-xs text-gray-500 mt-1">(Admin role cannot be changed)</div>
+              
               </td>
             </tr>
           </tbody>

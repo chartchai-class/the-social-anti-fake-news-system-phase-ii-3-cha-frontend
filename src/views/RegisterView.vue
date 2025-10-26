@@ -58,7 +58,6 @@ const flashMessage = (text: string) => {
 
 const onSubmit = handleSubmit(async (values) => {
   try {
-    // ยังไม่อัปโหลด Supabase
     await authStore.register({
       name: values.name,
       surname: values.surname,
@@ -78,18 +77,18 @@ const onSubmit = handleSubmit(async (values) => {
 </script>
 
 <template>
-  <div class="min-h-screen flex items-center justify-center px-4">
-    <div
-      class="bg-white shadow-lg rounded-xl w-full max-w-md p-8 flex flex-col items-center"
-    >
-      <h2 class="text-2xl font-semibold text-gray-800 mb-6">Create your account</h2>
+  <div class="flex items-center justify-center min-h-screen bg-gradient-to-br from-green-50 to-green-100 px-4 py-8">
+    <!-- Card Container -->
+    <div class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-md">
+      <!-- Title -->
+      <h1 class="text-3xl font-bold text-center text-gray-800 mb-6">Create Account</h1>
 
-      <form class="w-full space-y-5" @submit.prevent="onSubmit">
+      <form class="flex flex-col gap-5" @submit.prevent="onSubmit">
         <!-- Profile Upload -->
-        <div class="flex flex-col items-center">
+        <div class="flex flex-col items-center mb-2">
           <label for="image" class="cursor-pointer">
             <div
-              class="w-24 h-24 rounded-full border-2 border-emerald-300 flex items-center justify-center overflow-hidden bg-gray-100 hover:border-emerald-500 transition"
+              class="w-24 h-24 rounded-full border-4 border-green-200 flex items-center justify-center overflow-hidden bg-gray-50 hover:border-green-400 transition-colors duration-200"
             >
               <img
                 v-if="previewUrl"
@@ -97,40 +96,41 @@ const onSubmit = handleSubmit(async (values) => {
                 alt="Profile Preview"
                 class="object-cover w-full h-full"
               />
-              <span v-else class="text-gray-400 text-sm">Upload</span>
+              <span v-else class="text-gray-400 text-sm font-medium">Upload</span>
             </div>
           </label>
           <input id="image" type="file" class="hidden" accept="image/*" @change="handleImageChange" />
-          <p class="text-xs text-gray-500 mt-2">Profile image</p>
+          <p class="text-xs text-gray-500 mt-2">Profile image (optional)</p>
         </div>
 
-        <!-- Name -->
-        <div>
-          <label class="block text-sm font-medium text-gray-700">Name</label>
-          <InputText v-model="name" placeholder="First name" :error="errors.name" />
-        </div>
+        <!-- Name & Surname (2 columns on larger screens) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Name</label>
+            <InputText v-model="name" placeholder="First name" :error="errors.name" />
+          </div>
 
-        <!-- Surname -->
-        <div>
-          <label class="block text-sm font-medium text-gray-700">Surname</label>
-          <InputText v-model="surname" placeholder="Last name" :error="errors.surname" />
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Surname</label>
+            <InputText v-model="surname" placeholder="Last name" :error="errors.surname" />
+          </div>
         </div>
 
         <!-- Email -->
         <div>
-          <label class="block text-sm font-medium text-gray-700">Email</label>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
           <InputText v-model="email" type="email" placeholder="example@mail.com" :error="errors.email" />
         </div>
 
         <!-- Password -->
         <div>
-          <label class="block text-sm font-medium text-gray-700">Password</label>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
           <InputText v-model="password" type="password" placeholder="••••••••" :error="errors.password" />
         </div>
 
         <!-- Confirm Password -->
         <div>
-          <label class="block text-sm font-medium text-gray-700">Confirm Password</label>
+          <label class="block text-sm font-medium text-gray-700 mb-2">Confirm Password</label>
           <InputText
             v-model="confirmPassword"
             type="password"
@@ -139,23 +139,39 @@ const onSubmit = handleSubmit(async (values) => {
           />
         </div>
 
-        <!-- Submit -->
+        <!-- Error Message -->
+        <p v-if="messageStore.message" class="text-red-500 text-sm text-center -mt-2">
+          {{ messageStore.message }}
+        </p>
+
+        <!-- Submit Button -->
         <button
           type="submit"
           :disabled="isSubmitting"
-          class="mt-4 w-full rounded-md bg-emerald-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-500 disabled:bg-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 transition"
+          class="bg-green-500 hover:bg-green-600 text-white font-semibold py-3 rounded-lg mt-2 transition-colors duration-200 shadow-md hover:shadow-lg disabled:bg-green-300 disabled:cursor-not-allowed"
         >
-          Sign up
+          {{ isSubmitting ? 'Creating account...' : 'Sign up' }}
         </button>
       </form>
 
-      <p class="mt-6 text-center text-sm text-gray-500">
+      <!-- Divider -->
+      <div class="relative my-6">
+        <div class="absolute inset-0 flex items-center">
+          <div class="w-full border-t border-gray-300"></div>
+        </div>
+        <div class="relative flex justify-center text-sm">
+          <span class="px-4 bg-white text-gray-500">or</span>
+        </div>
+      </div>
+
+      <!-- Login link -->
+      <p class="text-center text-sm text-gray-600">
         Already have an account?
         <router-link
           :to="{ name: 'login' }"
-          class="font-semibold text-emerald-600 hover:text-emerald-500"
+          class="font-semibold text-green-600 hover:text-green-500 transition-colors"
         >
-          Go to login
+          Log In
         </router-link>
       </p>
     </div>

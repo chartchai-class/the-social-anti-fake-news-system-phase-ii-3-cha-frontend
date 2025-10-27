@@ -97,14 +97,14 @@ const onSubmit = handleSubmit(async (values: LoginFormValues) => {
     </form>
 
     <!-- Register link -->
-    <!-- <p class="mt-6 text-sm">
+    <p v-if="hasRegisterRoute" class="mt-6 text-sm">
       Don’t have an account?
       <RouterLink
           :to="{ name: 'register' }"
           class="font-semibold leading-6 text-green-600 hover:text-green-500"
           >Sign Up</RouterLink
         >
-    </p> -->
+    </p>
 
     <!-- Message -->
     <p v-if="messageStore.messages" class="text-red-500 mt-4">

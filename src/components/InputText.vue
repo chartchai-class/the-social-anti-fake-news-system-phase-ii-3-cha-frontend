@@ -8,7 +8,7 @@ interface Props {
     placeholder?: string
     error?: string
     required?: boolean
-    type: string
+    type?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {

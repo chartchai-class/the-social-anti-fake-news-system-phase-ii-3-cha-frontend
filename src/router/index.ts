@@ -6,11 +6,13 @@ import NewsLayoutView from '@/views/news/LayoutView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 import NetworkErrorView from '@/views/NetworkErrorView.vue'
 import nProgress from 'nprogress'
-import NewsService from '@/services/NewsService'
+import NewsService from '@/services/NewsService' // Make sure this points to the mock API
 import CommentListView from '@/views/news/CommentListView.vue'
 import LoginView from '@/views/LoginView.vue'
 import RegisterView from '../views/RegisterView.vue'
 import { useNewsStore } from '@/stores/new'
+// ADDED: Import the new view
+import ManageMemberView from '@/views/ManageMemberView.vue';
 
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),
@@ -19,6 +21,12 @@ const router = createRouter({
       path: '/',
       name: 'home-view',
       component: HomeView
+    },
+    // ADDED: Route for the manage member page mockup
+    {
+      path: '/manage-members',
+      name: 'manage-member-view',
+      component: ManageMemberView,
     },
     {
       path: '/login',
@@ -38,6 +46,7 @@ const router = createRouter({
       beforeEnter: (to) => {
         const id = parseInt(to.params.id as string)
         const newsStore = useNewsStore()
+        // This will now call the mock API from NewsService.ts
         return NewsService.getNew(id)
           .then(response => {
             newsStore.setNews(response.data)
@@ -61,7 +70,7 @@ const router = createRouter({
         },
         {
           path: "/news/:id/vote",
-           name: 'news-vote-view',
+            name: 'news-vote-view',
           component: NewsVoteView,
           props: true
         },
@@ -107,3 +116,4 @@ router.afterEach(() => {
 })
 
 export default router
+

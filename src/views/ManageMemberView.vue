@@ -1,0 +1,392 @@
+<script setup lang="ts">
+import { ref, computed, watch } from 'vue';
+import type { User } from '@/types'; 
+
+const searchTerm = ref('');
+const roleFilter = ref('ALL'); 
+const sortKey = ref<'id-asc' | 'id-desc' | 'name-asc' | 'name-desc' | 'email-asc' | 'email-desc'>('id-asc');
+const currentPage = ref(1);
+const pageSize = ref(4); 
+
+// --- Mock Data ---
+const mockUsers = ref<User[]>([
+  {
+    id: 1,
+    firstname: "สมชาย",
+    lastname: "ใจดี",
+    email: "somchai@email.com",
+    profileImageUrl: "https://placehold.co/100x100/EBF4FF/4299E1?text=S",
+    roles: ["READER"]
+  },
+  {
+    id: 2,
+    firstname: "สมหญิง",
+    lastname: "รักเรียน",
+    email: "somyimg@email.com",
+    profileImageUrl: "https://placehold.co/100x100/F0FFF4/48BB78?text=S",
+    roles: ["READER"]
+  },
+  {
+    id: 3,
+    firstname: "ประเสริฐ",
+    lastname: "ดี",
+    email: "prasert@email.com",
+    profileImageUrl: "https://placehold.co/100x100/FFFBEB/ECC94B?text=P",
+    roles: ["MEMBER", "READER"]
+  },
+  {
+    id: 4,
+    firstname: "วิภา",
+    lastname: "สวย",
+    email: "wipa@email.com",
+    profileImageUrl: "https://placehold.co/100x100/FFF5F7/ED64A6?text=W",
+    roles: ["MEMBER", "READER"]
+  },
+  {
+    id: 5,
+    firstname: "Admin",
+    lastname: "User",
+    email: "admin@email.com",
+    profileImageUrl: "https://placehold.co/100x100/313131/FFFFFF?text=A",
+    roles: ["ADMIN", "MEMBER", "READER"]
+  },
+  {
+    id: 6,
+    firstname: "Another",
+    lastname: "Reader",
+    email: "reader2@email.com",
+    profileImageUrl: "https://placehold.co/100x100/EBF4FF/4299E1?text=A",
+    roles: ["READER"]
+  },
+  {
+    id: 7,
+    firstname: "Test",
+    lastname: "Member",
+    email: "member2@email.com",
+    profileImageUrl: "https://placehold.co/100x100/F0FFF4/48BB78?text=T",
+    roles: ["MEMBER", "READER"]
+  },
+]);
+function getUserRole(user: User): 'ADMIN' | 'MEMBER' | 'READER' {
+  if (user.roles.includes('ADMIN')) {
+    return 'ADMIN';
+  }
+  if (user.roles.includes('MEMBER')) {
+    return 'MEMBER';
+  }
+  return 'READER';
+}
+
+function handleRoleChange(user: User, event: Event) {
+  const selectElement = event.target as HTMLSelectElement;
+  const newRole = selectElement.value as 'MEMBER' | 'READER';
+  
+  console.log(`Simulating role change for ${user.firstname}: set to ${newRole}`);
+  
+  const userInRef = mockUsers.value.find(u => u.id === user.id);
+  if (userInRef) {
+    if (newRole === 'MEMBER') {
+      userInRef.roles = ['MEMBER', 'READER'];
+    } else {
+      userInRef.roles = ['READER'];
+    }
+  }
+}
+function toggleSort(column: 'name' | 'email') {
+  if (sortKey.value.startsWith(column)) {
+    sortKey.value = sortKey.value.endsWith('asc') ? `${column}-desc` : `${column}-asc`;
+  } else {
+    sortKey.value = `${column}-asc`;
+  }
+}
+
+const searchedUsers = computed(() => {
+  if (!searchTerm.value) {
+    return mockUsers.value;
+  }
+  const lowerSearch = searchTerm.value.toLowerCase();
+  return mockUsers.value.filter(user =>
+    user.firstname.toLowerCase().includes(lowerSearch) ||
+    user.lastname.toLowerCase().includes(lowerSearch) ||
+    user.email.toLowerCase().includes(lowerSearch)
+  );
+});
+
+const roleFilteredUsers = computed(() => {
+  if (roleFilter.value === 'ALL') {
+    return searchedUsers.value;
+  }
+  return searchedUsers.value.filter(user => 
+    getUserRole(user) === roleFilter.value
+  );
+});
+
+const sortedUsers = computed(() => {
+  const users = [...roleFilteredUsers.value];
+  const [key, direction] = sortKey.value.split('-') as ['id' | 'name' | 'email', 'asc' | 'desc'];
+  const dir = direction === 'asc' ? 1 : -1;
+
+  return users.sort((a, b) => {
+    if (key === 'id') {
+      return (a.id - b.id) * dir;
+    }
+    if (key === 'name') {
+      const nameA = a.firstname + a.lastname;
+      const nameB = b.firstname + b.lastname;
+      return nameA.localeCompare(nameB) * dir;
+    }
+    if (key === 'email') {
+      return a.email.localeCompare(b.email) * dir;
+    }
+    return 0;
+  });
+});
+const totalPages = computed(() => {
+  if (!sortedUsers.value) return 1;
+  return Math.ceil(sortedUsers.value.length / pageSize.value);
+});
+
+const paginatedUsers = computed(() => {
+  if (!sortedUsers.value) return [];
+  const start = (currentPage.value - 1) * pageSize.value;
+  const end = start + pageSize.value;
+  return sortedUsers.value.slice(start, end);
+});
+
+watch([searchTerm, pageSize, roleFilter, sortKey], () => {
+  currentPage.value = 1;
+});
+
+const scrollToTop = () => {
+  window.scrollTo({ top: 200, behavior: 'smooth' });
+}
+
+function goToPage(page: number) {
+  if (page >= 1 && page <= totalPages.value) {
+    currentPage.value = page;
+    scrollToTop();
+  }
+}
+
+function prevPage() {
+  goToPage(currentPage.value - 1);
+}
+
+function nextPage() {
+  goToPage(currentPage.value + 1);
+}
+</script>
+
+<template>
+  <div class="min-h-screen bg-gray-100 p-8">
+    <div class="pt-8 pb-4 text-center mb-4">
+      <h1 class="text-7xl font-bold text-black">Manage Member</h1>
+    </div>
+
+    <div class="max-w-8xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
+      
+      <div class="p-6 border-b border-gray-200">
+        <div class="flex flex-col md:flex-row gap-4">
+          
+          <div class="relative flex-1">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+              </svg>
+            </div>
+            <input 
+              type="text" 
+              v-model="searchTerm"
+              placeholder="Search by name or email..."
+              class="w-full pl-10 pr-4 py-3 rounded-xl border-2 border-gray-300 focus:ring-green-500 focus:border-green-500 transition bg-[#78788029]"
+            />
+          </div>
+
+          <div class="w-full md:w-auto">
+            <select 
+              id="role-filter" 
+              v-model="roleFilter"
+              class="w-full h-full px-4 py-3 rounded-xl border-2 border-gray-300 focus:ring-green-500 focus:border-green-500 transition"
+            >
+              <option value="ALL">All Roles</option>
+              <option value="READER">Reader Only</option>
+              <option value="MEMBER">Member Only</option>
+              <option value="ADMIN">Admin Only</option>
+            </select>
+          </div>
+
+          <div class="w-full md:w-auto">
+            <select 
+              id="sort-key" 
+              v-model="sortKey"
+              class="w-full h-full px-4 py-3 rounded-xl border-2 border-gray-300 focus:ring-green-500 focus:border-green-500 transition"
+            >
+              <option value="id-asc">Sort by ID (Asc)</option>
+              <option value="id-desc">Sort by ID (Desc)</option>
+            </select>
+          </div>
+
+          <!-- Page Size Dropdown -->
+          <div class="w-full md:w-auto">
+            <select 
+              id="page-size" 
+              v-model="pageSize"
+              class="w-full h-full px-4 py-3 rounded-xl border-2 border-gray-300 focus:ring-green-500 focus:border-green-500 transition"
+            >
+              <option :value="4">4 per page</option>
+              <option :value="8">8 per page</option>
+              <option :value="10">10 per page</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- User Table -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left table-auto">
+          <thead class="bg-gray-50 border-b border-gray-200">
+            <tr>
+              <th 
+                class="px-6 py-4 text-xl font-semibold text-gray-600 uppercase tracking-wider w-2/5 cursor-pointer hover:bg-gray-100 transition"
+                @click="toggleSort('name')"
+              >
+                <div class="flex items-center gap-2">
+                  <span>ชื่อ (Name)</span>
+                  <span v-if="sortKey.startsWith('name')" class="text-gray-400">
+                    <span v-if="sortKey.endsWith('asc')">▲</span>
+                    <span v-else>▼</span>
+                  </span>
+                </div>
+              </th>
+              
+              <th 
+                class="px-6 py-4 text-xl font-semibold text-gray-600 uppercase tracking-wider w-2/5 cursor-pointer hover:bg-gray-100 transition"
+                @click="toggleSort('email')"
+              >
+                <div class="flex items-center gap-2">
+                  <span>อีเมล (Email)</span>
+                  <span v-if="sortKey.startsWith('email')" class="text-gray-400">
+                    <span v-if="sortKey.endsWith('asc')">▲</span>
+                    <span v-else>▼</span>
+                  </span>
+                </div>
+              </th>
+              
+              <th class="px-6 py-4 text-xl font-semibold text-gray-600 uppercase tracking-wider w-1/5">
+                สถานะ (Status)
+              </th>
+            </tr>
+          </thead>
+
+          <!-- Table Body -->
+          <tbody class="divide-y divide-gray-200">
+            <tr v-if="!sortedUsers || sortedUsers.length === 0">
+              <td colspan="3" class="text-center py-12 text-gray-500 text-lg">
+                No members found matching your search.
+              </td>
+            </tr>
+            <tr v-for="user in paginatedUsers" :key="user.id" class="hover:bg-gray-50 transition-colors">
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="flex items-center">
+                  <div class="flex-shrink-0 h-10 w-10">
+                    <img class="h-10 w-10 rounded-full object-cover" :src="user.profileImageUrl!" alt="Profile" />
+                  </div>
+                  <div class="ml-4">
+                    <div class="text-xl font-medium text-gray-900">{{ user.firstname }} {{ user.lastname }}</div>
+                    <div class="text-sm text-gray-500" v-if="user.roles.includes('ADMIN')">(Admin)</div>
+                  </div>
+                </div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="text-xl text-gray-900">{{ user.email }}</div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                
+                <select
+                  class="rounded-lg border-2 shadow-sm font-medium transition-all text-xl
+                         py-2 px-4
+                         focus:ring-2 focus:ring-offset-2
+                         disabled:opacity-70 disabled:bg-gray-200 disabled:cursor-not-allowed"
+                  :class="{
+                    'text-indigo-700 bg-indigo-100 border-indigo-300 focus:ring-indigo-500': getUserRole(user) === 'ADMIN',
+                    'text-green-700 bg-green-100 border-green-300 focus:ring-green-500': getUserRole(user) === 'MEMBER',
+                    'text-gray-700 bg-gray-100 border-gray-300 focus:ring-gray-500': getUserRole(user) === 'READER'
+                  }"
+                  :disabled="user.roles.includes('ADMIN')"
+                  :value="getUserRole(user)"
+                  @change="handleRoleChange(user, $event)"
+                >
+                  <option v-if="getUserRole(user) === 'ADMIN'" value="ADMIN">Admin</option>
+                  <option value="READER">Reader</option>
+                  <option value="MEMBER">Member</option>
+                </select>
+                <div v-if="user.roles.includes('ADMIN')" class="text-xs text-gray-500 mt-1">(Admin role cannot be changed)</div>
+              
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="p-6 border-t border-gray-200">
+        <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
+          
+          <div class="text-base text-gray-700">
+            <span v-if="totalPages > 1">
+              Page {{ currentPage }} of {{ totalPages }}
+              <span class="hidden sm:inline text-gray-400">•</span>
+            </span>
+            <span v-if="sortedUsers" class="hidden sm:inline">
+              Showing {{ paginatedUsers.length }} of {{ sortedUsers.length }} users
+            </span>
+          </div>
+          <div v-if="totalPages > 1" class="flex items-center gap-2">
+
+            <button
+              @click="prevPage"
+              :disabled="currentPage === 1"
+              class="group flex items-center gap-2 bg-gray-100 hover:bg-[#19B917] hover:text-white text-gray-700 font-medium py-2 px-4 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-sm hover:shadow-md"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+              </svg>
+              <span class="hidden sm:inline">Previous</span>
+            </button>
+            
+            <div class="flex gap-1">
+              <template v-for="p in totalPages" :key="p">
+                <button
+                  v-if="p === 1 || p === totalPages || (p >= currentPage - 2 && p <= currentPage + 2)"
+                  @click="goToPage(p)"
+                  :class="{
+                    'bg-gradient-to-r from-[#19B917] to-green-600 text-white shadow-lg scale-110': p === currentPage,
+                    'bg-gray-100 hover:bg-gray-200 text-gray-700': p !== currentPage
+                  }"
+                  class="w-10 h-10 rounded-xl font-medium transition-all duration-200 hover:shadow-md transform hover:scale-105"
+                >
+                  {{ p }}
+                </button>
+                <span v-else-if="(p === currentPage - 3) || (p === currentPage + 3)"
+                  class="flex items-center px-2 text-gray-400">
+                  ...
+                </span>
+              </template>
+            </div>
+
+            <button
+              @click="nextPage"
+              :disabled="currentPage === totalPages"
+              class="group flex items-center gap-2 bg-gray-100 hover:bg-[#19B917] hover:text-white text-gray-700 font-medium py-2 px-4 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-sm hover:shadow-md"
+            >
+              <span class="hidden sm:inline">Next</span>
+              <svg classS="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</template>
+

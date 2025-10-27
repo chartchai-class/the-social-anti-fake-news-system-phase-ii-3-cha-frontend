@@ -7,6 +7,7 @@ import { useMessageStore } from '@/stores/message'
 import router from '@/router'
 import { RouterLink } from 'vue-router'
 import { computed } from 'vue'
+import axios from 'axios'
 
 interface LoginFormValues {
   email: string
@@ -36,18 +37,21 @@ const onSubmit = handleSubmit(async (values: LoginFormValues) => {
     const response = await authStore.login(values.email, values.password)
     console.log('response', response.data)
 
-    // เช็คบทบาท (admin / member / reader) เพื่อเปลี่ยนหน้า
     const roles = response.data.user.roles || []
-    if (roles.includes('ROLE_ADMIN')) {
+    if (roles.includes('ADMIN')) {
       router.push({ name: 'admin-dashboard' })
-    } else if (roles.includes('ROLE_MEMBER')) {
+    } else if (roles.includes('MEMBER')) {
       router.push({ name: 'member-news-list' })
     } else {
       router.push({ name: 'reader-news-list' })
     }
-  } catch (err) {
+  } catch (err: unknown) {
     console.error(err)
-    messageStore.updateMessages('Invalid email or password')
+    const errorMessage =
+      axios.isAxiosError(err) && err.response?.data?.message
+        ? err.response.data.message
+        : 'Invalid email or password'
+    messageStore.updateMessages(errorMessage)
     setTimeout(() => {
       messageStore.resetMessages()
     }, 3000)

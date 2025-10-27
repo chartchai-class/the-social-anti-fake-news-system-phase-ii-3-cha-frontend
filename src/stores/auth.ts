@@ -4,8 +4,11 @@ import type { AxiosInstance } from 'axios'
 import type { User } from '@/types'
 
 interface RegisterPayload {
-  username: string
+  firstname: string
+  lastname: string
+  email: string
   password: string
+  profileImageUrl?: string | null
 }
 
 const apiClient: AxiosInstance = axios.create({
@@ -24,10 +27,14 @@ export const useAuthStore = defineStore('auth', {
   }),
   getters: {
     currentUserName(): string {
-      return this.user?.name || ''
+      if (!this.user) {
+        return ''
+      }
+      const fullName = `${this.user.firstname} ${this.user.lastname}`.trim()
+      return fullName || this.user.email
     },
     isAdmin(): boolean {
-      return this.user?.roles.includes('ROLE_ADMIN') || false
+      return this.user?.roles.includes('ADMIN') ?? false
     },
   },
   actions: {

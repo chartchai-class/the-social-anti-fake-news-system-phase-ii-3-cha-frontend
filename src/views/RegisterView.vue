@@ -5,16 +5,16 @@ import { useField, useForm } from 'vee-validate'
 import { useAuthStore } from '@/stores/auth'
 import { useMessageStore } from '@/stores/message'
 import router from '@/router'
-import type { AxiosError } from 'axios'
+import axios from 'axios'
 import { ref } from 'vue'
 
 const messageStore = useMessageStore()
 const authStore = useAuthStore()
 
-// 🧾 Validation schema
+
 const schema = yup.object({
-  name: yup.string().required('Name is required'),
-  surname: yup.string().required('Surname is required'),
+  firstname: yup.string().required('Name is required'),
+  lastname: yup.string().required('Surname is required'),
   email: yup.string().email('Invalid email').required('Email is required'),
   password: yup.string().min(6, 'Use at least 6 characters').required('Password is required'),
   confirmPassword: yup
@@ -26,16 +26,16 @@ const schema = yup.object({
 const { errors, handleSubmit, isSubmitting } = useForm({
   validationSchema: schema,
   initialValues: {
-    name: '',
-    surname: '',
+    firstname: '',
+    lastname: '',
     email: '',
     password: '',
     confirmPassword: '',
   },
 })
 
-const { value: name } = useField<string>('name')
-const { value: surname } = useField<string>('surname')
+const { value: firstname } = useField<string>('firstname')
+const { value: lastname } = useField<string>('lastname')
 const { value: email } = useField<string>('email')
 const { value: password } = useField<string>('password')
 const { value: confirmPassword } = useField<string>('confirmPassword')
@@ -52,25 +52,70 @@ const handleImageChange = (event: Event) => {
 }
 
 const flashMessage = (text: string) => {
-  messageStore.updateMessage(text)
-  setTimeout(() => messageStore.resetMessage(), 3000)
+  messageStore.updateMessages(text)
+  setTimeout(() => messageStore.resetMessages(), 3000)
 }
+
 
 const onSubmit = handleSubmit(async (values) => {
   try {
+    let profileImageUrl: string | undefined
+    let uploadFailedMessage: string | null = null
+    const uploadEndpoint =
+      import.meta.env.VITE_UPLOAD_URL || `${import.meta.env.VITE_BACKEND_URL}/uploadImage`
+
+    if (imageFile.value) {
+      const form = new FormData()
+      form.append('image', imageFile.value)
+
+      try {
+        const uploadRes = await axios.post(uploadEndpoint, form, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+          withCredentials: true,
+        })
+
+        profileImageUrl = uploadRes.data.url || uploadRes.data.name || undefined
+      } catch (uploadError: unknown) {
+        console.warn('Profile image upload failed', uploadError)
+        if (axios.isAxiosError(uploadError)) {
+          const status = uploadError.response?.status
+          const statusMsg = status ? ` (HTTP ${status})` : ''
+          const serverMessage =
+            (uploadError.response?.data as { message?: string } | undefined)?.message
+          if (status === 403) {
+            uploadFailedMessage =
+              'Profile image upload is not permitted. Registration will continue without it.'
+          } else {
+            uploadFailedMessage =
+              `Could not upload profile image${statusMsg}. ${serverMessage ?? 'Registration will continue without it.'}`
+          }
+        } else {
+          uploadFailedMessage =
+            'Could not upload profile image. Registration will continue without it.'
+        }
+      }
+    }
+
     await authStore.register({
-      name: values.name,
-      surname: values.surname,
+      firstname: values.firstname,
+      lastname: values.lastname,
       email: values.email,
       password: values.password,
-      profileImage: imageFile.value ? imageFile.value.name : null,
+      profileImageUrl,
     })
-    flashMessage('Registration successful! Please log in.')
+
+    flashMessage(
+      uploadFailedMessage
+        ? `${uploadFailedMessage} Please log in.`
+        : 'Registration successful! Please log in.'
+    )
     router.push({ name: 'login' })
-  } catch (error) {
+  } catch (error: unknown) {
+    console.error(error)
     const responseMessage =
-      (error as AxiosError<{ message?: string }>).response?.data?.message ||
-      'Could not complete registration.'
+      axios.isAxiosError(error) && error.response?.data?.message
+        ? error.response.data.message
+        : 'Could not complete registration.'
     flashMessage(responseMessage)
   }
 })
@@ -107,12 +152,12 @@ const onSubmit = handleSubmit(async (values) => {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-2">Name</label>
-            <InputText v-model="name" placeholder="First name" :error="errors.name" />
+            <InputText v-model="firstname" placeholder="First name" :error="errors.firstname" />
           </div>
 
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-2">Surname</label>
-            <InputText v-model="surname" placeholder="Last name" :error="errors.surname" />
+            <InputText v-model="lastname" placeholder="Last name" :error="errors.lastname" />
           </div>
         </div>
 
@@ -140,8 +185,8 @@ const onSubmit = handleSubmit(async (values) => {
         </div>
 
         <!-- Error Message -->
-        <p v-if="messageStore.message" class="text-red-500 text-sm text-center -mt-2">
-          {{ messageStore.message }}
+        <p v-if="messageStore.messages" class="text-red-500 text-sm text-center -mt-2">
+          {{ messageStore.messages }}
         </p>
 
         <!-- Submit Button -->

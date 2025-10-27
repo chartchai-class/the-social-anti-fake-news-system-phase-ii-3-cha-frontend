@@ -1,4 +1,4 @@
-import apiClient from './AxiosClient'; // Import the new client
+import apiClient from '@/services/AxiosClient'; // Import the new client
 import type { User } from '@/types'; // We will define this in types.ts
 import type { AxiosResponse } from 'axios';
 

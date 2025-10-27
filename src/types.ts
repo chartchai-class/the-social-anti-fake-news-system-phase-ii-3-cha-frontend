@@ -1,46 +1,26 @@
 export interface New {
-  id: number;
-  topic: string;
-  shortDetail: string;
-  fullDetail: string;
-  reporter: string; // Stays as string for mock API
-  status: string;
-  date: string;
-  time: string;
-  imageLink: string;
-  votesFake: number;
-  votesNotFake: number;
-  comments: Comment[];
+  id: number
+  topic: string
+  shortDetail: string
+  fullDetail: string
+  imageNews: string
+  status: "FAKE" | "NOT_FAKE" | "UNDECIDED"
+  reporter: User
+  createdAt: string
+  votesFake: number
+  votesNotFake: number
+  comments: Comment[]
 }
 
 export interface Comment {
-  id: number;
-  user: string;
-  vote: string;
-  comment: string;
-  imageUrl: string;
-  createdAt: string;
-}
-
-export interface User {
   id: number
-  name: string
-  email: string
-  roles: string[]
+  voterName: string
+  vote: "FAKE" | "NOT_FAKE"
+  comment: string
+  imageUrl: string
+  createdAt: string
+  newsId: number
 }
-
-
-export interface MessageState {
-  messages: string
-}
-
-// NOTE: This Event/EventState is from your old lab,
-// but the 'Event' type itself is not defined.
-export interface EventState {
-  event: Event | null
-}
-
-// --- ADDED FOR MANAGE MEMBER MOCKUP ---
 
 // Defines the user roles
 export type Role = "READER" | "MEMBER" | "ADMIN";

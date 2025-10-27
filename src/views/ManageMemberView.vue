@@ -1,72 +1,32 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import type { User } from '@/types'; 
+import UserService from '@/services/UserService'; 
+import { useMessageStore } from '@/stores/message'; 
 
 const searchTerm = ref('');
 const roleFilter = ref('ALL'); 
 const sortKey = ref<'id-asc' | 'id-desc' | 'name-asc' | 'name-desc' | 'email-asc' | 'email-desc'>('id-asc');
 const currentPage = ref(1);
 const pageSize = ref(4); 
+const users = ref<User[]>([]); 
+const messageStore = useMessageStore();
 
-// --- Mock Data ---
-const mockUsers = ref<User[]>([
-  {
-    id: 1,
-    firstname: "สมชาย",
-    lastname: "ใจดี",
-    email: "somchai@email.com",
-    profileImageUrl: "https://placehold.co/100x100/EBF4FF/4299E1?text=S",
-    roles: ["READER"]
-  },
-  {
-    id: 2,
-    firstname: "สมหญิง",
-    lastname: "รักเรียน",
-    email: "somyimg@email.com",
-    profileImageUrl: "https://placehold.co/100x100/F0FFF4/48BB78?text=S",
-    roles: ["READER"]
-  },
-  {
-    id: 3,
-    firstname: "ประเสริฐ",
-    lastname: "ดี",
-    email: "prasert@email.com",
-    profileImageUrl: "https://placehold.co/100x100/FFFBEB/ECC94B?text=P",
-    roles: ["MEMBER", "READER"]
-  },
-  {
-    id: 4,
-    firstname: "วิภา",
-    lastname: "สวย",
-    email: "wipa@email.com",
-    profileImageUrl: "https://placehold.co/100x100/FFF5F7/ED64A6?text=W",
-    roles: ["MEMBER", "READER"]
-  },
-  {
-    id: 5,
-    firstname: "Admin",
-    lastname: "User",
-    email: "admin@email.com",
-    profileImageUrl: "https://placehold.co/100x100/313131/FFFFFF?text=A",
-    roles: ["ADMIN", "MEMBER", "READER"]
-  },
-  {
-    id: 6,
-    firstname: "Another",
-    lastname: "Reader",
-    email: "reader2@email.com",
-    profileImageUrl: "https://placehold.co/100x100/EBF4FF/4299E1?text=A",
-    roles: ["READER"]
-  },
-  {
-    id: 7,
-    firstname: "Test",
-    lastname: "Member",
-    email: "member2@email.com",
-    profileImageUrl: "https://placehold.co/100x100/F0FFF4/48BB78?text=T",
-    roles: ["MEMBER", "READER"]
-  },
-]);
+function fetchUsers() {
+  UserService.getUsers(0, 1000, '') 
+    .then(response => {
+      users.value = response.data;
+    })
+    .catch(error => {
+      console.error("Error fetching users:", error);
+      messageStore.updateMessages('Could not fetch user list. Are you an Admin?');
+      setTimeout(() => messageStore.resetMessages(), 4000);
+    });
+}
+
+onMounted(() => {
+  fetchUsers();
+});
 function getUserRole(user: User): 'ADMIN' | 'MEMBER' | 'READER' {
   if (user.roles.includes('ADMIN')) {
     return 'ADMIN';
@@ -76,22 +36,30 @@ function getUserRole(user: User): 'ADMIN' | 'MEMBER' | 'READER' {
   }
   return 'READER';
 }
-
 function handleRoleChange(user: User, event: Event) {
   const selectElement = event.target as HTMLSelectElement;
   const newRole = selectElement.value as 'MEMBER' | 'READER';
   
-  console.log(`Simulating role change for ${user.firstname}: set to ${newRole}`);
-  
-  const userInRef = mockUsers.value.find(u => u.id === user.id);
-  if (userInRef) {
-    if (newRole === 'MEMBER') {
-      userInRef.roles = ['MEMBER', 'READER'];
-    } else {
-      userInRef.roles = ['READER'];
-    }
+  if (newRole === 'MEMBER') {
+    UserService.upgradeUserToMember(user.id)
+      .then(response => {
+        const index = users.value.findIndex(u => u.id === user.id);
+        if (index !== -1) {
+          users.value[index] = response.data;
+        }
+        messageStore.updateMessages(`Upgraded ${user.firstname} to MEMBER`);
+        setTimeout(() => messageStore.resetMessages(), 3000);
+      })
+      .catch(error => {
+        console.error("Error upgrading user:", error);
+        messageStore.updateMessages('An error occurred while upgrading the user.');
+        selectElement.value = getUserRole(user);
+      });
   }
+  // Note: Downgrading (MEMBER to READER) is not implemented
+  // and would require a separate backend endpoint.
 }
+
 function toggleSort(column: 'name' | 'email') {
   if (sortKey.value.startsWith(column)) {
     sortKey.value = sortKey.value.endsWith('asc') ? `${column}-desc` : `${column}-asc`;
@@ -99,19 +67,17 @@ function toggleSort(column: 'name' | 'email') {
     sortKey.value = `${column}-asc`;
   }
 }
-
 const searchedUsers = computed(() => {
   if (!searchTerm.value) {
-    return mockUsers.value;
+    return users.value;
   }
   const lowerSearch = searchTerm.value.toLowerCase();
-  return mockUsers.value.filter(user =>
+  return users.value.filter(user =>
     user.firstname.toLowerCase().includes(lowerSearch) ||
     user.lastname.toLowerCase().includes(lowerSearch) ||
     user.email.toLowerCase().includes(lowerSearch)
   );
 });
-
 const roleFilteredUsers = computed(() => {
   if (roleFilter.value === 'ALL') {
     return searchedUsers.value;
@@ -120,13 +86,12 @@ const roleFilteredUsers = computed(() => {
     getUserRole(user) === roleFilter.value
   );
 });
-
 const sortedUsers = computed(() => {
-  const users = [...roleFilteredUsers.value];
+  const usersToSort = [...roleFilteredUsers.value];
   const [key, direction] = sortKey.value.split('-') as ['id' | 'name' | 'email', 'asc' | 'desc'];
   const dir = direction === 'asc' ? 1 : -1;
 
-  return users.sort((a, b) => {
+  return usersToSort.sort((a, b) => {
     if (key === 'id') {
       return (a.id - b.id) * dir;
     }
@@ -141,6 +106,7 @@ const sortedUsers = computed(() => {
     return 0;
   });
 });
+
 const totalPages = computed(() => {
   if (!sortedUsers.value) return 1;
   return Math.ceil(sortedUsers.value.length / pageSize.value);
@@ -152,31 +118,25 @@ const paginatedUsers = computed(() => {
   const end = start + pageSize.value;
   return sortedUsers.value.slice(start, end);
 });
-
 watch([searchTerm, pageSize, roleFilter, sortKey], () => {
   currentPage.value = 1;
 });
-
 const scrollToTop = () => {
   window.scrollTo({ top: 200, behavior: 'smooth' });
 }
-
 function goToPage(page: number) {
   if (page >= 1 && page <= totalPages.value) {
     currentPage.value = page;
     scrollToTop();
   }
 }
-
 function prevPage() {
   goToPage(currentPage.value - 1);
 }
-
 function nextPage() {
   goToPage(currentPage.value + 1);
 }
 </script>
-
 <template>
   <div class="min-h-screen bg-gray-100 p-8">
     <div class="pt-8 pb-4 text-center mb-4">
@@ -185,9 +145,11 @@ function nextPage() {
 
     <div class="max-w-8xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
       
+      <!-- Filter Bar -->
       <div class="p-6 border-b border-gray-200">
         <div class="flex flex-col md:flex-row gap-4">
           
+          <!-- Search Bar -->
           <div class="relative flex-1">
             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
               <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -202,6 +164,7 @@ function nextPage() {
             />
           </div>
 
+          <!-- Role Filter Dropdown -->
           <div class="w-full md:w-auto">
             <select 
               id="role-filter" 
@@ -215,6 +178,7 @@ function nextPage() {
             </select>
           </div>
 
+          <!-- Sort By ID Dropdown -->
           <div class="w-full md:w-auto">
             <select 
               id="sort-key" 
@@ -244,8 +208,10 @@ function nextPage() {
       <!-- User Table -->
       <div class="overflow-x-auto">
         <table class="w-full text-left table-auto">
+          <!-- Table Header -->
           <thead class="bg-gray-50 border-b border-gray-200">
             <tr>
+              <!-- Clickable Name Header -->
               <th 
                 class="px-6 py-4 text-xl font-semibold text-gray-600 uppercase tracking-wider w-2/5 cursor-pointer hover:bg-gray-100 transition"
                 @click="toggleSort('name')"
@@ -259,6 +225,7 @@ function nextPage() {
                 </div>
               </th>
               
+              <!-- Clickable Email Header -->
               <th 
                 class="px-6 py-4 text-xl font-semibold text-gray-600 uppercase tracking-wider w-2/5 cursor-pointer hover:bg-gray-100 transition"
                 @click="toggleSort('email')"
@@ -280,16 +247,18 @@ function nextPage() {
 
           <!-- Table Body -->
           <tbody class="divide-y divide-gray-200">
+            <!-- No results message -->
             <tr v-if="!sortedUsers || sortedUsers.length === 0">
               <td colspan="3" class="text-center py-12 text-gray-500 text-lg">
                 No members found matching your search.
               </td>
             </tr>
+            <!-- User rows -->
             <tr v-for="user in paginatedUsers" :key="user.id" class="hover:bg-gray-50 transition-colors">
               <td class="px-6 py-4 whitespace-nowrap">
                 <div class="flex items-center">
                   <div class="flex-shrink-0 h-10 w-10">
-                    <img class="h-10 w-10 rounded-full object-cover" :src="user.profileImageUrl!" alt="Profile" />
+                    <img class="h-10 w-10 rounded-full object-cover" :src="user.profileImageUrl || `https://placehold.co/100x100/eeeeee/313131?text=${user.firstname[0]}`" alt="Profile" />
                   </div>
                   <div class="ml-4">
                     <div class="text-xl font-medium text-gray-900">{{ user.firstname }} {{ user.lastname }}</div>
@@ -327,6 +296,8 @@ function nextPage() {
           </tbody>
         </table>
       </div>
+
+      <!-- Pagination Controls -->
       <div class="p-6 border-t border-gray-200">
         <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
           
@@ -339,8 +310,9 @@ function nextPage() {
               Showing {{ paginatedUsers.length }} of {{ sortedUsers.length }} users
             </span>
           </div>
-          <div v-if="totalPages > 1" class="flex items-center gap-2">
 
+          <div v-if="totalPages > 1" class="flex items-center gap-2">
+            <!-- Previous Button -->
             <button
               @click="prevPage"
               :disabled="currentPage === 1"
@@ -352,6 +324,7 @@ function nextPage() {
               <span class="hidden sm:inline">Previous</span>
             </button>
             
+            <!-- Page Numbers -->
             <div class="flex gap-1">
               <template v-for="p in totalPages" :key="p">
                 <button
@@ -372,6 +345,7 @@ function nextPage() {
               </template>
             </div>
 
+            <!-- Next Button -->
             <button
               @click="nextPage"
               :disabled="currentPage === totalPages"

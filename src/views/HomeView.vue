@@ -1,23 +1,21 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
 import NewsCard from '@/components/NewsCard.vue';
-import axios from 'axios';
 import type { New } from '@/types';
 import NProgress from 'nprogress';
 import { useRouter, useRoute } from 'vue-router';
+import newsService from '@/services/NewsService';
 
 const router = useRouter();
 const route = useRoute();
 
-// State variables to hold the news data, current page, items per page limit, and filter.
 const newsList = ref<New[]>([]);
 const page = ref(1);
-const limit = ref<number | null>(null);
+const limit = ref<number>(4);
 const filter = ref('all');
-const isLoading = ref(false); // New state variable for the loading spinner
-const animationKey = ref(0); // A new key to force animation re-render
+const isLoading = ref(false);
+const animationKey = ref(0);
 
-// Function to handle the start and end of the loading state. nprogress is used for the top loading bar.
 const startLoading = () => {
   isLoading.value = true;
   NProgress.start();
@@ -28,7 +26,6 @@ const stopLoading = () => {
   NProgress.done();
 };
 
-// Function to scroll the page to the top smoothly.
 const scrollToTop = () => {
   window.scrollTo({
     top: 0,
@@ -36,75 +33,49 @@ const scrollToTop = () => {
   });
 };
 
-// Computed property to filter the news list based on the selected filter option.
-const filteredNews = computed(() => {
-  if (filter.value === 'all') {
-    return newsList.value;
+const filteredNewsCount = computed(() => {
+  if (filter.value === "FAKE") {
+    return "Fake News";
+  } else if (filter.value === "NOT_FAKE") {
+    return "Not-Fake News";
+  } else {
+    return "All News";
   }
-  if (filter.value === 'fake news') {
-    return newsList.value.filter(news => news.status.toLowerCase() === 'fake news');
-  }
-  if (filter.value === 'real news') {
-    return newsList.value.filter(news => news.status.toLowerCase() === 'not-fake news');
-  }
-  return newsList.value;
 });
 
-// Computed properties for display.
-const newsCount = computed(() => filteredNews.value.length);
-const filteredNewsCount = computed(() => {
-  if (filter.value === 'fake news') {
-    return 'Fake News';
-  } else if (filter.value === 'real news') {
-    return 'Not-Fake News';
-  }
-  return 'All News';
-});
+const totalItems = ref(0);
 
 const totalPages = computed(() => {
   const currentLimit = limit.value === null ? 4 : Number(limit.value);
-  return Math.ceil(filteredNews.value.length / currentLimit);
+  return Math.ceil(totalItems.value / currentLimit);
 });
+const paginatedNews = computed(() => newsList.value);
 
-const paginatedNews = computed(() => {
-  const currentLimit = limit.value === null ? 4 : Number(limit.value);
-  const start = (page.value - 1) * currentLimit;
-  const end = start + currentLimit;
-  return filteredNews.value.slice(start, end);
-});
 
 // Function to fetch news data from the API.
 const fetchNews = async () => {
   try {
-    const response = await axios.get<New[]>('https://db-news-theta.vercel.app/api/news');
-    newsList.value = response.data;
-  } catch (err: unknown) {
-    // Narrow the error safely (works for generic errors and Axios errors)
-    let message = 'Unknown error';
-    if (axios.isAxiosError(err)) {
-      const status = err.response?.status;
-      const data = err.response?.data;
-      message = status
-        ? `Request failed with status ${status}${data ? `: ${JSON.stringify(data)}` : ''}`
-        : (err.message ?? 'Network error');
-    } else if (err instanceof Error) {
-      message = err.message;
-    } else if (typeof err === 'string') {
-      message = err;
-    }
+    startLoading();
+    const response = await newsService.getNews(
+      limit.value ?? 4,
+      page.value,
+      filter.value,
+      null
+    );
 
+    newsList.value = response.data;
+    totalItems.value = Number(response.headers['x-total-count']);
+  } catch (err) {
     console.error('Error fetching news:', err);
-    router.push({ name: 'network-error', query: { message } });
+  } finally {
+    stopLoading();
   }
 };
 
 // Watchers to trigger loading and scroll on changes.
-watch(filter, () => {
-  startLoading();
-  page.value = 1; // Reset to the first page when the filter changes
+watch([filter, page, limit], async () => {
+  await fetchNews();
   scrollToTop();
-  animationKey.value++; // Increment key to force animation re-render
-  setTimeout(() => { stopLoading(); }, 300); // Simulate a brief loading time
 });
 
 watch(limit, (newLimit) => {
@@ -162,7 +133,7 @@ onMounted(() => {
               <div class="w-3 h-3 rounded-full bg-gradient-to-r from-[#19B917] to-green-600"></div>
               <span class="text-lg font-semibold text-gray-800">{{ filteredNewsCount }}</span>
               <span class="bg-gray-100 text-gray-600 px-3 py-1 rounded-full text-sm font-medium">
-                {{ newsCount }} news
+                {{ totalItems }} news
               </span>
             </div>
           </div>
@@ -230,7 +201,7 @@ onMounted(() => {
           <div class="text-gray-600 font-medium">
             Page {{ page }} of {{ totalPages }}
             <span class="text-gray-400">•</span>
-            Showing {{ paginatedNews.length }} of {{ newsCount }} News
+            Showing {{ paginatedNews.length }} of {{ totalItems }} News
           </div>
 
           <div class="flex items-center gap-2">

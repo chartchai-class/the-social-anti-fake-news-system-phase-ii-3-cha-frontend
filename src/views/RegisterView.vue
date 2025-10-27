@@ -52,25 +52,70 @@ const handleImageChange = (event: Event) => {
 }
 
 const flashMessage = (text: string) => {
-  messageStore.updateMessage(text)
-  setTimeout(() => messageStore.resetMessage(), 3000)
+  messageStore.updateMessages(text)
+  setTimeout(() => messageStore.resetMessages(), 3000)
 }
+
 
 const onSubmit = handleSubmit(async (values) => {
   try {
+    let profileImageUrl: string | undefined
+    let uploadFailedMessage: string | null = null
+    const uploadEndpoint =
+      import.meta.env.VITE_UPLOAD_URL || `${import.meta.env.VITE_BACKEND_URL}/uploadImage`
+
+    if (imageFile.value) {
+      const form = new FormData()
+      form.append('image', imageFile.value)
+
+      try {
+        const uploadRes = await axios.post(uploadEndpoint, form, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+          withCredentials: true,
+        })
+
+        profileImageUrl = uploadRes.data.url || uploadRes.data.name || undefined
+      } catch (uploadError: unknown) {
+        console.warn('Profile image upload failed', uploadError)
+        if (axios.isAxiosError(uploadError)) {
+          const status = uploadError.response?.status
+          const statusMsg = status ? ` (HTTP ${status})` : ''
+          const serverMessage =
+            (uploadError.response?.data as { message?: string } | undefined)?.message
+          if (status === 403) {
+            uploadFailedMessage =
+              'Profile image upload is not permitted. Registration will continue without it.'
+          } else {
+            uploadFailedMessage =
+              `Could not upload profile image${statusMsg}. ${serverMessage ?? 'Registration will continue without it.'}`
+          }
+        } else {
+          uploadFailedMessage =
+            'Could not upload profile image. Registration will continue without it.'
+        }
+      }
+    }
+
     await authStore.register({
-      name: values.name,
-      surname: values.surname,
+      firstname: values.firstname,
+      lastname: values.lastname,
       email: values.email,
       password: values.password,
-      profileImage: imageFile.value ? imageFile.value.name : null,
+      profileImageUrl,
     })
-    flashMessage('Registration successful! Please log in.')
+
+    flashMessage(
+      uploadFailedMessage
+        ? `${uploadFailedMessage} Please log in.`
+        : 'Registration successful! Please log in.'
+    )
     router.push({ name: 'login' })
-  } catch (error) {
+  } catch (error: unknown) {
+    console.error(error)
     const responseMessage =
-      (error as AxiosError<{ message?: string }>).response?.data?.message ||
-      'Could not complete registration.'
+      axios.isAxiosError(error) && error.response?.data?.message
+        ? error.response.data.message
+        : 'Could not complete registration.'
     flashMessage(responseMessage)
   }
 })

@@ -5,16 +5,16 @@ import { useField, useForm } from 'vee-validate'
 import { useAuthStore } from '@/stores/auth'
 import { useMessageStore } from '@/stores/message'
 import router from '@/router'
-import type { AxiosError } from 'axios'
+import axios from 'axios'
 import { ref } from 'vue'
 
 const messageStore = useMessageStore()
 const authStore = useAuthStore()
 
-// 🧾 Validation schema
+
 const schema = yup.object({
-  name: yup.string().required('Name is required'),
-  surname: yup.string().required('Surname is required'),
+  firstname: yup.string().required('Name is required'),
+  lastname: yup.string().required('Surname is required'),
   email: yup.string().email('Invalid email').required('Email is required'),
   password: yup.string().min(6, 'Use at least 6 characters').required('Password is required'),
   confirmPassword: yup
@@ -26,16 +26,16 @@ const schema = yup.object({
 const { errors, handleSubmit, isSubmitting } = useForm({
   validationSchema: schema,
   initialValues: {
-    name: '',
-    surname: '',
+    firstname: '',
+    lastname: '',
     email: '',
     password: '',
     confirmPassword: '',
   },
 })
 
-const { value: name } = useField<string>('name')
-const { value: surname } = useField<string>('surname')
+const { value: firstname } = useField<string>('firstname')
+const { value: lastname } = useField<string>('lastname')
 const { value: email } = useField<string>('email')
 const { value: password } = useField<string>('password')
 const { value: confirmPassword } = useField<string>('confirmPassword')
@@ -152,12 +152,12 @@ const onSubmit = handleSubmit(async (values) => {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-2">Name</label>
-            <InputText v-model="name" placeholder="First name" :error="errors.name" />
+            <InputText v-model="firstname" placeholder="First name" :error="errors.firstname" />
           </div>
 
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-2">Surname</label>
-            <InputText v-model="surname" placeholder="Last name" :error="errors.surname" />
+            <InputText v-model="lastname" placeholder="Last name" :error="errors.lastname" />
           </div>
         </div>
 
@@ -185,8 +185,8 @@ const onSubmit = handleSubmit(async (values) => {
         </div>
 
         <!-- Error Message -->
-        <p v-if="messageStore.message" class="text-red-500 text-sm text-center -mt-2">
-          {{ messageStore.message }}
+        <p v-if="messageStore.messages" class="text-red-500 text-sm text-center -mt-2">
+          {{ messageStore.messages }}
         </p>
 
         <!-- Submit Button -->

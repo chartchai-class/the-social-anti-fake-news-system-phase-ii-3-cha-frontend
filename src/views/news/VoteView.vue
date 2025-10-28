@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useVotesStore } from '@/stores/votes'
 import VoteResultCard from '@/components/VoteResultCard.vue'
 import { useMessageStore } from '@/stores/message'
+import axios from 'axios'
 
 type Choice = 'not_fake' | 'fake'
 const route = useRoute()
@@ -21,6 +22,14 @@ const canSubmit = computed(
   () => choice.value !== '' && name.value.trim() !== '' && !isSubmitting.value,
 )
 
+onMounted(async () => {
+  try {
+    await votes.fetchSummary(newsId)
+  } catch (error) {
+    console.error('Failed to load vote summary:', error)
+  }
+})
+
 async function onSubmit() {
   if (!canSubmit.value) {
     messageStore.updateMessages('Please select your voting option and fill in your name before submitting.')
@@ -29,9 +38,8 @@ async function onSubmit() {
 
   isSubmitting.value = true
 
-  // Add a small delay for better UX
-  setTimeout(() => {
-    votes.castVote({
+  try {
+    await votes.castVote({
       newsId,
       name: name.value.trim(),
       comment: comment.value.trim() || undefined,
@@ -49,8 +57,17 @@ async function onSubmit() {
     name.value = ''
     comment.value = ''
     imageUrl.value = ''
+  } catch (error) {
+    console.error('Failed to submit vote:', error)
+    const message =
+      axios.isAxiosError(error) && error.response?.status === 401
+        ? 'Please log in before voting.'
+        : 'Failed to submit vote. Please try again.'
+    messageStore.updateMessages(message)
+    setTimeout(() => messageStore.resetMessages(), 2000)
+  } finally {
     isSubmitting.value = false
-  }, 500)
+  }
 }
 </script>
 

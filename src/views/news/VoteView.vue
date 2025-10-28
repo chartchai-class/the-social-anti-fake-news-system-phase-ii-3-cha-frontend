@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useVotesStore } from '@/stores/votes'
 import VoteResultCard from '@/components/VoteResultCard.vue'
@@ -13,12 +13,50 @@ const newsId = String(route.params.id ?? '')
 const votes = useVotesStore()
 const messageStore = useMessageStore()
 
+const resolveUploadEndpoint = () => {
+  const configured = import.meta.env.VITE_UPLOAD_URL
+  if (configured && configured.trim().length > 0) {
+    return configured
+  }
+  const backend = import.meta.env.VITE_BACKEND_URL
+  return `${backend ?? 'http://localhost:8080'}/uploadImage`
+}
+
+const uploadImageToSupabase = async (file: File): Promise<string> => {
+  const endpoint = resolveUploadEndpoint()
+  const formData = new FormData()
+  formData.append('image', file)
+
+  const response = await axios.post(endpoint, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    withCredentials: true,
+  })
+
+  const data = response.data as { url?: unknown; name?: unknown }
+  const urlCandidate =
+    (typeof data.url === 'string' && data.url.trim().length > 0 && data.url) ||
+    (typeof data.name === 'string' && data.name.trim().length > 0 && data.name)
+
+  if (!urlCandidate) {
+    throw new Error('Upload succeeded but no public URL was returned.')
+  }
+
+  return urlCandidate
+}
+
 const choice = ref<Choice | ''>('')
 const comment = ref('')
-const imageUrl = ref('')
+const imageInput = ref<HTMLInputElement | null>(null)
+const imageFile = ref<File | null>(null)
+const uploadedImageUrl = ref<string | null>(null)
+const imagePreviewUrl = ref<string | null>(null)
+const uploadError = ref<string | null>(null)
 const isSubmitting = ref(false)
+const isUploadingImage = ref(false)
+let objectPreviewUrl: string | null = null
+
 const canSubmit = computed(
-  () => choice.value !== '' && !isSubmitting.value,
+  () => choice.value !== '' && !isSubmitting.value && !isUploadingImage.value,
 )
 
 onMounted(async () => {
@@ -29,6 +67,98 @@ onMounted(async () => {
   }
 })
 
+const resetPreview = () => {
+  if (objectPreviewUrl) {
+    URL.revokeObjectURL(objectPreviewUrl)
+    objectPreviewUrl = null
+  }
+  imagePreviewUrl.value = null
+}
+
+const removeImage = () => {
+  resetPreview()
+  imageFile.value = null
+  uploadedImageUrl.value = null
+  uploadError.value = null
+  if (imageInput.value) {
+    imageInput.value.value = ''
+  }
+}
+
+const setPreviewFromFile = (file: File) => {
+  resetPreview()
+  objectPreviewUrl = URL.createObjectURL(file)
+  imagePreviewUrl.value = objectPreviewUrl
+}
+
+const setPreviewFromRemote = (url: string) => {
+  if (objectPreviewUrl) {
+    URL.revokeObjectURL(objectPreviewUrl)
+    objectPreviewUrl = null
+  }
+  imagePreviewUrl.value = url
+}
+
+const onImageSelected = (event: Event) => {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0] ?? null
+
+  if (!file) {
+    removeImage()
+    return
+  }
+
+  imageFile.value = file
+  uploadedImageUrl.value = null
+  uploadError.value = null
+  setPreviewFromFile(file)
+
+  if (imageInput.value) {
+    imageInput.value.value = ''
+  } else {
+    input.value = ''
+  }
+}
+
+const ensureUploadedImageUrl = async (): Promise<string | null> => {
+  if (uploadedImageUrl.value) {
+    return uploadedImageUrl.value
+  }
+  if (!imageFile.value) {
+    return null
+  }
+
+  isUploadingImage.value = true
+  uploadError.value = null
+
+  try {
+    const url = await uploadImageToSupabase(imageFile.value)
+    uploadedImageUrl.value = url
+    setPreviewFromRemote(url)
+    imageFile.value = null
+    return url
+  } catch (error: unknown) {
+    console.error('Image upload failed:', error)
+    if (axios.isAxiosError(error)) {
+      const status = error.response?.status
+      const statusMsg = status ? ` (HTTP ${status})` : ''
+      const serverMessage = (error.response?.data as { message?: string } | undefined)?.message
+      uploadError.value =
+        serverMessage ??
+        `Could not upload image${statusMsg}. Please try again or remove the attachment.`
+    } else {
+      uploadError.value = 'Could not upload image. Please try again or remove the attachment.'
+    }
+    throw error
+  } finally {
+    isUploadingImage.value = false
+  }
+}
+
+onBeforeUnmount(() => {
+  removeImage()
+})
+
 async function onSubmit() {
   if (!canSubmit.value) {
     messageStore.updateMessages('Please select your voting option and fill in your name before submitting.')
@@ -37,11 +167,24 @@ async function onSubmit() {
 
   isSubmitting.value = true
 
+  let imageUrlForPayload: string | null = null
+  try {
+    imageUrlForPayload = await ensureUploadedImageUrl()
+  } catch (error) {
+    const message =
+      uploadError.value ??
+      'Could not upload the attached image. Please try again or remove the attachment.'
+    messageStore.updateMessages(message)
+    setTimeout(() => messageStore.resetMessages(), 2000)
+    isSubmitting.value = false
+    return
+  }
+
   try {
     await votes.castVote({
       newsId,
       comment: comment.value.trim() || undefined,
-      imageUrl: imageUrl.value.trim() || undefined,
+      imageUrl: imageUrlForPayload ? [imageUrlForPayload] : undefined,
       vote: choice.value as 'not_fake' | 'fake',
       createdAt: new Date().toISOString(),
     })
@@ -53,7 +196,7 @@ async function onSubmit() {
 
     choice.value = ''
     comment.value = ''
-    imageUrl.value = ''
+    removeImage()
   } catch (error) {
     console.error('Failed to submit vote:', error)
     const message =
@@ -189,34 +332,83 @@ async function onSubmit() {
                 ></textarea>
               </div>
 
-              <!-- Image URL Input -->
+              <!-- Image Upload -->
               <div class="group">
                 <label class="block text-sm font-semibold text-gray-700 mb-2"
                   >Image (Optional)</label
                 >
-                <input
-                  type="url"
-                  placeholder="https://example.com/image.jpg"
-                  v-model.trim="imageUrl"
-                  class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-blue-500 focus:ring-0 transition-colors duration-200 bg-white/50 backdrop-blur-sm placeholder-gray-400"
-                />
-
-                <!-- Image Preview -->
-                <transition name="fade" mode="out-in">
-                  <div
-                    v-if="imageUrl"
-                    class="mt-4 p-4 bg-gray-50 rounded-xl border-2 border-dashed border-gray-200"
+                <div class="flex flex-wrap items-center gap-3">
+                  <label
+                    class="px-4 py-2 rounded-xl border-2 border-dashed border-gray-300 bg-white/70 text-sm font-medium text-gray-700 cursor-pointer transition-colors duration-200 hover:border-blue-400 hover:text-blue-600"
                   >
-                    <div class="flex items-center justify-center">
-                      <img
-                        :src="imageUrl"
-                        alt="Preview"
-                        class="max-h-48 max-w-full object-contain rounded-lg shadow-md"
-                        @error="imageUrl = ''"
-                      />
-                    </div>
+                    <input
+                      ref="imageInput"
+                      type="file"
+                      accept="image/*"
+                      class="sr-only"
+                      @change="onImageSelected"
+                    />
+                    {{ imagePreviewUrl ? 'Replace image' : 'Upload from device' }}
+                  </label>
+                  <button
+                    v-if="imagePreviewUrl"
+                    type="button"
+                    class="px-3 py-2 text-sm font-medium text-red-500 hover:text-red-600 transition-colors duration-200"
+                    @click="removeImage"
+                  >
+                    Remove
+                  </button>
+                  <span
+                    v-if="isUploadingImage"
+                    class="flex items-center gap-2 text-sm text-gray-500"
+                  >
+                    <svg
+                      class="w-4 h-4 animate-spin"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                      ></path>
+                    </svg>
+                    Uploading...
+                  </span>
+                </div>
+                <p v-if="uploadError" class="mt-2 text-sm text-red-600">
+                  {{ uploadError }}
+                </p>
+                <div
+                  v-if="imagePreviewUrl"
+                  class="mt-4 relative p-4 bg-gray-50 rounded-xl border-2 border-dashed border-gray-200"
+                >
+                  <img
+                    :src="imagePreviewUrl"
+                    alt="Selected image preview"
+                    class="max-h-48 max-w-full object-contain rounded-lg shadow-md mx-auto"
+                  />
+                  <div
+                    v-if="isUploadingImage"
+                    class="absolute inset-0 bg-white/70 backdrop-blur-sm flex items-center justify-center rounded-xl"
+                  >
+                    <svg
+                      class="w-6 h-6 animate-spin text-blue-500"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                      ></path>
+                    </svg>
                   </div>
-                </transition>
+                </div>
               </div>
             </div>
           </div>

@@ -25,7 +25,7 @@ export interface CastVotePayload {
   newsId: string
   vote: VoteChoice
   comment?: string
-  imageUrl?: string
+  imageUrl?: string[] | null
   createdAt: string
 }
 
@@ -107,7 +107,10 @@ export const useVotesStore = defineStore("votes", {
       const requestBody = {
         vote: payload.vote === "not_fake" ? "NOT_FAKE" : "FAKE",
         comment: payload.comment?.trim() || null,
-        imageUrl: payload.imageUrl?.trim() || null,
+        imageUrl:
+          Array.isArray(payload.imageUrl) && payload.imageUrl.length > 0
+            ? payload.imageUrl
+            : null,
       }
 
       const { data } = await apiClient.post(

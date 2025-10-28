@@ -1,10 +1,10 @@
-import apiClient from '@/services/AxiosClient'; // Import the new client
-import type { User } from '@/types'; // We will define this in types.ts
+import apiClient from './AxiosClient';
+import type { User } from '@/types';
 import type { AxiosResponse } from 'axios';
 
 export default {
   getUsers(page: number, size: number, keyword: string): Promise<AxiosResponse<User[]>> {
-    return apiClient.get('/users', {
+    return apiClient.get('/api/v1/users', {
       params: {
         page: page,
         size: size,
@@ -14,7 +14,11 @@ export default {
   },
 
   upgradeUserToMember(userId: number): Promise<AxiosResponse<User>> {
-    return apiClient.put(`/users/${userId}/upgrade`);
+    return apiClient.put(`/api/v1/users/${userId}/upgrade`);
+  },
+
+  downgradeUserToReader(userId: number): Promise<AxiosResponse<User>> {
+    return apiClient.put(`/api/v1/users/${userId}/downgrade`);
   }
 };
 

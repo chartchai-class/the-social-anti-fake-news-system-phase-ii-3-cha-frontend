@@ -29,7 +29,7 @@ export default {
         return apiClient.post('/api/v1/news', news)
     },
     
-    deleteNews(id: number) {
+    deleteNews(id: number): Promise<AxiosResponse<void>> {
         return apiClient.delete('/api/v1/news/' + id)
     },
 };

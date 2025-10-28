@@ -39,11 +39,11 @@ const onSubmit = handleSubmit(async (values: LoginFormValues) => {
 
     const roles = response.data.user.roles || []
     if (roles.includes('ADMIN')) {
-      router.push({ name: 'admin-dashboard' })
+      router.push({ name: 'home-view' })
     } else if (roles.includes('MEMBER')) {
-      router.push({ name: 'member-news-list' })
+      router.push({ name: 'home-view' })
     } else {
-      router.push({ name: 'reader-news-list' })
+      router.push({ name: 'home-view' })
     }
   } catch (err: unknown) {
     console.error(err)

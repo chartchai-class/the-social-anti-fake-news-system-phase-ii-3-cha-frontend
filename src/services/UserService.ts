@@ -1,6 +1,6 @@
-import apiClient from './AxiosClient';
-import type { User } from '@/types';
-import type { AxiosResponse } from 'axios';
+import apiClient from '@/services/AxiosClient'
+import type { User } from '@/types'
+import type { AxiosResponse } from 'axios'
 
 export default {
   getUsers(page: number, size: number, keyword: string): Promise<AxiosResponse<User[]>> {
@@ -10,7 +10,7 @@ export default {
         size: size,
         keyword: keyword
       }
-    });
+    })
   },
 
   upgradeUserToMember(userId: number): Promise<AxiosResponse<User>> {
@@ -22,3 +22,11 @@ export default {
   }
 };
 
+  getCurrentUser(token: string): Promise<AxiosResponse<User>> {
+    return apiClient.get('/api/v1/users/me', {
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    })
+  }
+}

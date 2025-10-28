@@ -1,13 +1,62 @@
 <script setup lang="ts">
-import { RouterLink, RouterView } from 'vue-router'
+import { RouterLink, RouterView, useRouter } from 'vue-router'
 import { useMessageStore } from '@/stores/message';
 import { storeToRefs } from 'pinia'
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { SpeedInsights } from "@vercel/speed-insights/vue"
-// Removed auth store imports
+import { useAuthStore } from '@/stores/auth'
 
 const messageStore = useMessageStore()
 const { messages } = storeToRefs(messageStore)
+const authStore = useAuthStore()
+const router = useRouter()
+
+const fallbackAvatar = computed(() => {
+  const source = authStore.user
+  const initialSource =
+    `${source?.firstname ?? ''}${source?.lastname ?? ''}`.trim() || source?.email || 'G'
+  const seed = encodeURIComponent(initialSource.charAt(0).toUpperCase())
+  const base =
+    'https://api.dicebear.com/7.x/initials/svg?backgroundColor=b6e3f4,c0aede,d1d4f9&radius=50&bold=true'
+  return `${base}&seed=${seed}`
+})
+
+const headerAvatar = computed(() => authStore.user?.profileImageUrl || fallbackAvatar.value)
+const headerName = computed(() => {
+  if (!authStore.user) {
+    return ''
+  }
+  const fullName = `${authStore.user.firstname ?? ''} ${authStore.user.lastname ?? ''}`.trim()
+  return fullName || authStore.user.email
+})
+const headerAlt = computed(() =>
+  headerName.value ? `${headerName.value} avatar` : 'Profile avatar'
+)
+const headerDestination = computed(() =>
+  authStore.user ? { name: 'profile-view' } : { name: 'login' }
+)
+const isAuthenticated = computed(() => Boolean(authStore.token))
+
+const hydrateAuthFromStorage = () => {
+  if (authStore.token && authStore.user) {
+    return
+  }
+
+  const storedToken = localStorage.getItem('access_token')
+  const storedUserRaw = localStorage.getItem('user')
+
+  if (!storedToken || !storedUserRaw) {
+    return
+  }
+
+  try {
+    const storedUser = JSON.parse(storedUserRaw)
+    authStore.reload(storedToken, storedUser)
+  } catch (error) {
+    console.error('Failed to parse stored user payload', error)
+    localStorage.removeItem('user')
+  }
+}
 
 // Go to top functionality
 const showGoToTop = ref(false)
@@ -21,6 +70,7 @@ const scrollToTop = () => {
   })
 }
 onMounted(() => {
+  hydrateAuthFromStorage()
   window.addEventListener('scroll', handleScroll)
 })
 onUnmounted(() => {
@@ -28,6 +78,12 @@ onUnmounted(() => {
 })
 
 // Removed logout function
+const handleLogout = async () => {
+  await authStore.logout()
+  messageStore.updateMessages('Logged out successfully')
+  setTimeout(() => messageStore.resetMessages(), 3000)
+  router.push({ name: 'login' })
+}
 </script>
 
 <template>
@@ -84,6 +140,41 @@ onUnmounted(() => {
   <div>
     <!-- Header-->
     <header class="relative overflow-hidden bg-gradient-to-r from-[#19B917] via-green-600 to-emerald-600 shadow-2xl">
+      <div class="absolute top-4 right-4 sm:top-6 sm:right-6">
+        <div class="relative flex items-center gap-3">
+          <button
+            v-if="isAuthenticated"
+            type="button"
+            @click="handleLogout"
+            class="hidden sm:inline-flex px-4 py-2 rounded-full bg-white/20 text-white font-semibold shadow-md hover:bg-white/30 transition-all duration-200 z-10"
+          >
+            Logout
+          </button>
+          <button
+            v-if="isAuthenticated"
+            type="button"
+            @click="handleLogout"
+            class="inline-flex sm:hidden p-2 rounded-full bg-white/20 text-white shadow-md hover:bg-white/30 transition-all duration-200 z-10"
+            aria-label="Logout"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+          </button>
+          <RouterLink
+            :to="headerDestination"
+            :title="isAuthenticated ? 'View profile' : 'Sign in'"
+            aria-label="Profile shortcut"
+            class="group block cursor-pointer relative z-0"
+          >
+            <div
+              class="w-12 h-12 sm:w-16 sm:h-16 rounded-full border-[6px] border-white shadow-xl overflow-hidden bg-white flex items-center justify-center transition-transform duration-200 group-hover:scale-105"
+            >
+              <img :src="headerAvatar" :alt="headerAlt" class="w-full h-full object-cover" />
+            </div>
+          </RouterLink>
+        </div>
+      </div>
       <div class="container mx-auto px-4 py-12 relative">
         <div class="text-center">
           <h1 class="text-5xl md:text-7xl font-bold text-white mb-4 tracking-tight animate-fade-in-up">
@@ -154,4 +245,3 @@ onUnmounted(() => {
     </footer>
   </div>
 </template>
-

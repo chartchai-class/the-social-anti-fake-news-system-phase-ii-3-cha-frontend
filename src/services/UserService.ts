@@ -19,8 +19,7 @@ export default {
 
   downgradeUserToReader(userId: number): Promise<AxiosResponse<User>> {
     return apiClient.put(`/api/v1/users/${userId}/downgrade`);
-  }
-};
+  },
 
   getCurrentUser(token: string): Promise<AxiosResponse<User>> {
     return apiClient.get('/api/v1/users/me', {

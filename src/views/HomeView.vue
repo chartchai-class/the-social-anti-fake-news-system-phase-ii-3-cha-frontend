@@ -6,9 +6,11 @@ import NProgress from 'nprogress';
 import { useRouter, useRoute } from 'vue-router';
 import newsService from '@/services/NewsService';
 import BaseInput from '@/components/BaseInput.vue';
+import { useAuthStore } from '@/stores/auth';
 
 const router = useRouter();
 const route = useRoute();
+const authStore = useAuthStore();
 
 const newsList = ref<New[]>([]);
 const page = ref(1);
@@ -19,6 +21,11 @@ const isLoading = ref(false);
 const animationKey = ref(0);
 
 const totalItems = ref(0);
+
+const canCreateNews = computed(() => {
+  const roles = authStore.user?.roles ?? [];
+  return roles.includes('ADMIN') || roles.includes('MEMBER');
+});
 
 const startLoading = () => {
   isLoading.value = true;
@@ -119,15 +126,25 @@ onMounted(() => {
   <div class="min-h-screen bg-gradient-to-br from-gray-50 via-white to-green-300 relative">
     <!-- Loading spinner in the top right corner, visible only when `isLoading` is true. -->
 
-    <div class="container mx-auto px-4 py-8 max-w-6xl">
+    <div class="container mx-auto px-4 py-8 pb-24 max-w-6xl">
 
-      <div>
-        <BaseInput
-          v-model="keyword"
-          label="Search News"
-          placeholder="Search news..."
-
-        />
+      <div class="flex justify-between items-center mb-6 gap-4">
+        <div class="flex-1">
+          <BaseInput
+            v-model="keyword"
+            label="Search News"
+            placeholder="Search news..."
+          />
+        </div>
+        <button
+          v-if="canCreateNews"
+          @click="router.push('/add-news')" 
+          class="bg-gradient-to-r from-[#19B917] to-green-600 text-white px-6 py-3 rounded-[50px] font-medium shadow-md hover:shadow-xl transition-all duration-200 flex items-center gap-2 transform hover:scale-105">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+          </svg>
+          Add News
+        </button>
       </div>
 
       <div class="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 mb-8">
@@ -254,5 +271,16 @@ onMounted(() => {
         </div>
       </div>
     </div>
+
+    <RouterLink
+      v-if="canCreateNews"
+      to="/add-news"
+      class="fixed bottom-6 right-6 z-50 inline-flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-r from-emerald-400 via-green-500 to-emerald-600 text-white shadow-lg shadow-emerald-500/40 transition-all duration-300 hover:scale-105 hover:from-emerald-500 hover:via-emerald-600 hover:to-emerald-700 hover:shadow-2xl focus:outline-none focus:ring-4 focus:ring-emerald-200"
+    >
+      <span class="sr-only">Add News</span>
+      <svg class="h-8 w-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m7-7H5" />
+      </svg>
+    </RouterLink>
   </div>
 </template>

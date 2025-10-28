@@ -7,21 +7,13 @@ export interface User {
   profileImageUrl: string | null;
   roles: Role[];
 }
-export interface UserDTO {
-  id: number;
-  firstname: string; 
-  lastname: string; 
-  email: string;
-  profileImageUrl: string | null;
-  roles: Role[];
-}
 export interface AuthState {
   token: string | null;
   user: User | null;
 }
 export interface CommentDTO {
   id: number;
-  voter: UserDTO; 
+  voter: User; 
   choice: "FAKE" | "NOT_FAKE";
   comment: string | null;
   imageUrl: string | null;
@@ -34,7 +26,7 @@ export interface New {
   topic: string;
   shortDetail: string;
   fullDetail: string;
-  reporter: UserDTO; 
+  reporter: User; 
   status: "FAKE" | "NOT_FAKE" | "UNDECIDED"; 
   imageNews: string; 
   createdAt: string; 

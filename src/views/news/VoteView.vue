@@ -14,12 +14,11 @@ const votes = useVotesStore()
 const messageStore = useMessageStore()
 
 const choice = ref<Choice | ''>('')
-const name = ref('')
 const comment = ref('')
 const imageUrl = ref('')
 const isSubmitting = ref(false)
 const canSubmit = computed(
-  () => choice.value !== '' && name.value.trim() !== '' && !isSubmitting.value,
+  () => choice.value !== '' && !isSubmitting.value,
 )
 
 onMounted(async () => {
@@ -41,7 +40,6 @@ async function onSubmit() {
   try {
     await votes.castVote({
       newsId,
-      name: name.value.trim(),
       comment: comment.value.trim() || undefined,
       imageUrl: imageUrl.value.trim() || undefined,
       vote: choice.value as 'not_fake' | 'fake',
@@ -54,7 +52,6 @@ async function onSubmit() {
     router.push({ name: 'news-comment-list-view', params: { id: newsId } })
 
     choice.value = ''
-    name.value = ''
     comment.value = ''
     imageUrl.value = ''
   } catch (error) {
@@ -180,32 +177,6 @@ async function onSubmit() {
             class="bg-white/70 backdrop-blur-sm rounded-2xl p-8 shadow-lg border border-white/20"
           >
             <div class="space-y-6">
-              <!-- Name Input -->
-              <div class="group">
-                <label class="block text-sm font-semibold text-gray-700 mb-2">Your Name *</label>
-                <div class="relative">
-                  <input
-                    type="text"
-                    placeholder="Enter your full name"
-                    v-model.trim="name"
-                    class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-blue-500 focus:ring-0 transition-colors duration-200 bg-white/50 backdrop-blur-sm placeholder-gray-400"
-                  />
-                  <div class="absolute inset-y-0 right-0 flex items-center pr-3">
-                    <svg
-                      v-if="name.trim()"
-                      class="w-5 h-5 text-green-500"
-                      fill="currentColor"
-                      viewBox="0 0 20 20"
-                    >
-                      <path
-                        fill-rule="evenodd"
-                        d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                        clip-rule="evenodd"
-                      ></path>
-                    </svg>
-                  </div>
-                </div>
-              </div>
 
               <!-- Comment Textarea -->
               <div class="group">

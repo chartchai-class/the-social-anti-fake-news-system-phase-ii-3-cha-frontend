@@ -25,7 +25,7 @@ const props = withDefaults(defineProps<BaseInputProps>(), {
     <input
       v-bind="$attrs"
       v-model="modelValue"
-      class="w-full pl-14 pr-4 py-3.5 rounded-2xl border-gray-400 bg-gray-50 text-gray-800 placeholder-gray-400 border-2 border-transparent focus:bg-white focus:border-blue-400 focus:ring-4 focus:ring-blue-100 outline-none transition-all duration-200 shadow-sm hover:shadow-md"
+      class="w-full pl-14 pr-4 py-3.5 rounded-2xl border-gray-500 bg-gray-50 text-gray-800 placeholder-gray-400 border-2 border-transparent focus:bg-white focus:border-blue-400 focus:ring-4 focus:ring-blue-100 outline-none transition-all duration-200 shadow-sm hover:shadow-md"
       type="text"
       :placeholder="label || 'search...'"
     />

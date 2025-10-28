@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useVotesStore } from '@/stores/votes'
 import VoteResultCard from '@/components/VoteResultCard.vue'
@@ -57,6 +57,7 @@ const choice = ref<Choice | ''>('')
 const comment = ref('')
 const imageInput = ref<HTMLInputElement | null>(null)
 const attachments = ref<ImageAttachment[]>([])
+const imageUrlInput = ref('')
 const uploadError = ref<string | null>(null)
 const isSubmitting = ref(false)
 const isUploadingImage = ref(false)
@@ -73,6 +74,43 @@ onMounted(async () => {
   }
 })
 
+watch(
+  imageUrlInput,
+  (value) => {
+    const trimmed = value.trim()
+    if (!trimmed) {
+      uploadError.value = null
+      return
+    }
+
+    let normalized: string
+    try {
+      normalized = new URL(trimmed).toString()
+    } catch {
+      uploadError.value = null
+      return
+    }
+
+    const alreadyExists = attachments.value.some(
+      (item) => item.remoteUrl === normalized || item.previewUrl === normalized,
+    )
+    if (alreadyExists) {
+      uploadError.value = 'This image has already been added.'
+      return
+    }
+
+    const id = createAttachmentId()
+    attachments.value.push({
+      id,
+      previewUrl: normalized,
+      remoteUrl: normalized,
+    })
+    imageUrlInput.value = ''
+    uploadError.value = null
+  },
+  { flush: 'post' },
+)
+
 const revokePreview = (attachment: ImageAttachment) => {
   if (attachment.previewUrl.startsWith('blob:')) {
     URL.revokeObjectURL(attachment.previewUrl)
@@ -83,6 +121,7 @@ const resetAttachments = () => {
   attachments.value.forEach(revokePreview)
   attachments.value = []
   uploadError.value = null
+  imageUrlInput.value = ''
   if (imageInput.value) {
     imageInput.value.value = ''
   }
@@ -396,6 +435,14 @@ async function onSubmit() {
                     </svg>
                     Uploading...
                   </span>
+                </div>
+                <div class="mt-3 flex flex-col gap-2 sm:flex-row">
+                  <input
+                    type="url"
+                    v-model="imageUrlInput"
+                    placeholder="https://example.com/image.jpg"
+                    class="w-full px-4 py-2 rounded-xl border-2 border-gray-200 focus:border-blue-500 focus:ring-0 transition-colors duration-200 bg-white/70 placeholder-gray-400"
+                  />
                 </div>
                 <p v-if="uploadError" class="mt-2 text-sm text-red-600">
                   {{ uploadError }}

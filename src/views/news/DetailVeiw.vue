@@ -15,19 +15,44 @@ const time = computed(() => new Date(news.value.createdAt).toLocaleTimeString(un
 
 // Status configuration for styling
 const statusConfig = computed(() => {
-  const isFakeNews = news.value.status.toLowerCase() === 'fake news'
+  const normalized = (news.value.status ?? 'UNDECIDED').toString().toUpperCase()
+
+  if (normalized === 'FAKE') {
+    return {
+      label: 'Fake News',
+      description: 'This content has been flagged as potentially misleading',
+      icon: '⚠️',
+      badgeGradient: 'from-red-500 to-red-600',
+      bgGradient: 'from-red-50 to-red-100',
+      textColor: 'text-red-700',
+      borderColor: 'border-red-200',
+    }
+  }
+
+  if (normalized === 'NOT_FAKE') {
+    return {
+      label: 'Not Fake News',
+      description: 'This content has been verified as authentic',
+      icon: '✅',
+      badgeGradient: 'from-green-500 to-green-600',
+      bgGradient: 'from-green-50 to-green-100',
+      textColor: 'text-green-700',
+      borderColor: 'border-green-200',
+    }
+  }
+
   return {
-    bgGradient: isFakeNews 
-      ? 'from-red-50 to-red-100' 
-      : 'from-green-50 to-green-100',
-    textColor: isFakeNews ? 'text-red-700' : 'text-green-700',
-    borderColor: isFakeNews ? 'border-red-200' : 'border-green-200',
-    icon: isFakeNews ? '⚠️' : '✅',
-    badgeGradient: isFakeNews 
-      ? 'from-red-500 to-red-600' 
-      : 'from-green-500 to-green-600'
+    label: 'Undecided',
+    description: 'Voting is still in progress. Contribute your opinion!',
+    icon: '⚖️',
+    badgeGradient: 'from-yellow-400 to-amber-500',
+    bgGradient: 'from-yellow-50 to-amber-100',
+    textColor: 'text-yellow-700',
+    borderColor: 'border-yellow-200',
   }
 })
+
+const statusLabel = computed(() => statusConfig.value.label)
 </script>
 
 <template>
@@ -40,7 +65,7 @@ const statusConfig = computed(() => {
           `bg-gradient-to-r ${statusConfig.badgeGradient} text-white`
         ]">
           <span class="text-base">{{ statusConfig.icon }}</span>
-          {{ news.status }}
+          {{ statusLabel }}
         </span>
       </div>
       
@@ -88,12 +113,10 @@ const statusConfig = computed(() => {
           </div>
           <div class="text-center">
             <h3 :class="['text-[22px] font-bold', statusConfig.textColor]">
-              Verification Status: {{ news.status }}
+              Verification Status: {{ statusLabel }}
             </h3>
             <p :class="['text-[15px] opacity-80', statusConfig.textColor]">
-              {{ news.status.toLowerCase() === 'fake news' 
-                ? 'This content has been flagged as potentially misleading' 
-                : 'This content has been verified as authentic' }}
+              {{ statusConfig.description }}
             </p>
           </div>
         </div>

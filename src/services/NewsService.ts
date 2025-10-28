@@ -42,7 +42,21 @@ export default {
         return apiClient.post('/api/v1/news', payload)
     },
     
-    deleteNews(id: number) {
+    deleteNews(id: number | string) { 
         return apiClient.delete('/api/v1/news/' + id)
     },
+
+    getDeletedNews(limit: number, page: number): Promise<AxiosResponse<New[]>> {
+        return apiClient.get<New[]>('/api/v1/news/deleted', {
+            params: {
+                _page: page,
+                limit: limit
+            }
+        })
+    },
+
+    restoreNews(id: number | string): Promise<AxiosResponse<New>> {
+        return apiClient.put<New>(`/api/v1/news/${id}/restore`, {})
+    }
 };
+

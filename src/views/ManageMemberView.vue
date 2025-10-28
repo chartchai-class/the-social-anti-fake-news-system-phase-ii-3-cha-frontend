@@ -127,14 +127,18 @@ const totalPages = computed(() => {
   return Math.max(1, Math.ceil(totalUsers.value / pageSize.value)); 
 });
 
-const paginatedUsers = computed(() => {
-  return sortedUsers.value;
-});
+//const paginatedUsers = computed(() => {
+  //return sortedUsers.value;
+//});
 
 watch([roleFilter, sortKey], () => {
   currentPage.value = 1;
   scrollToTop();
 });
+
+watch([searchTerm, pageSize, currentPage], () => {
+    fetchUsers();
+}, { immediate: true }); 
 
 watch([searchTerm, pageSize, currentPage], () => {
     fetchUsers();

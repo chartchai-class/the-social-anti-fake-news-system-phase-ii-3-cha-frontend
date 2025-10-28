@@ -8,6 +8,11 @@ const props = defineProps<{
 
 const { news } = toRefs(props)
 
+const reporter = computed(() => `${news.value.reporter.firstname} ${news.value.reporter.lastname}`);
+const date = computed(() => new Date(news.value.createdAt).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' }));
+const time = computed(() => new Date(news.value.createdAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: true }));
+
+
 // Status configuration for styling
 const statusConfig = computed(() => {
   const isFakeNews = news.value.status.toLowerCase() === 'fake news'
@@ -50,19 +55,19 @@ const statusConfig = computed(() => {
           <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
             <path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd"/>
           </svg>
-          <span>{{ news.date }}</span>
+          <span>{{ date }}</span>
         </div>
         <div class="flex items-center gap-1">
           <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
             <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/>
           </svg>
-          <span>{{ news.time }}</span>
+          <span>{{ time }}</span>
         </div>
         <div class="flex items-center gap-1">
           <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
             <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
           </svg>
-          <span class="font-medium">{{ news.reporter }}</span>
+          <span class="font-medium">{{ reporter }}</span>
         </div>
       </div>
     </div>
@@ -100,7 +105,7 @@ const statusConfig = computed(() => {
       <div class="relative group">
         <div class="overflow-hidden rounded-3xl shadow-2xl bg-gray-100">
           <img 
-            :src="news.imageLink" 
+            :src="news.imageNews" 
             :alt="news.topic" 
             class="w-full h-[70vh] object-cover transition-transform duration-700 group-hover:scale-105"
             loading="lazy"
@@ -131,10 +136,10 @@ const statusConfig = computed(() => {
           <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
             <div class="flex items-center gap-4">
               <div class="w-12 h-12 bg-gradient-to-r from-[#19B917] to-green-600 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-lg">
-                {{ news.reporter.charAt(0).toUpperCase() }}
+                {{ reporter.charAt(0).toUpperCase() }}
               </div>
               <div>
-                <h5 class="font-bold text-gray-900">{{ news.reporter }}</h5>
+                <h5 class="font-bold text-gray-900">{{ reporter }}</h5>
                 <p class="text-sm text-gray-600">News Reporter</p>
               </div>
             </div>
@@ -143,13 +148,13 @@ const statusConfig = computed(() => {
                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                   <path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd"/>
                 </svg>
-                <span>Published: {{ news.date }}</span>
+                <span>Published: {{ date }}</span>
               </div>
               <div class="flex items-center gap-2 justify-end">
                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                   <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/>
                 </svg>
-                <span>Time: {{ news.time }}</span>
+                <span>Time: {{ time }}</span>
               </div>
             </div>
           </div>

@@ -32,17 +32,5 @@ export default {
     deleteNews(id: number) {
         return apiClient.delete('/api/v1/news/' + id)
     },
-
-    getNew(id: number) {
-        return apiClient.get('/api/v1/news/' + id)
-    },
-    
-    saveNews(news: New) {
-        return apiClient.post('/api/v1/news', news)
-    },
-    
-    deleteNews(id: number) {
-        return apiClient.delete('/api/v1/news/' + id)
-    },
 };
 

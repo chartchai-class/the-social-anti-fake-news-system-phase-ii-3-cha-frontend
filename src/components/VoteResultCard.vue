@@ -1,11 +1,17 @@
 <script lang="ts" setup>
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRoute } from "vue-router"
 import { useVotesStore } from "@/stores/votes"
 
 const route = useRoute()
 const newsId = String(route.params.id ?? "")
 const votes = useVotesStore()
+
+onMounted(() => {
+  if (!votes.byId[newsId]) {
+    votes.fetchSummary(newsId)
+  }
+})
 
 const summary = computed(() => votes.summary(newsId))
 const totalVotes = computed(() => summary.value.notFake + summary.value.fake)

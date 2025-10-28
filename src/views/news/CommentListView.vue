@@ -1,62 +1,70 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, watch } from "vue";
 import axios from "axios";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import CommentCard from "@/components/CommentCard.vue";
 import VoteResultCard from "@/components/VoteResultCard.vue";
 import NProgress from "nprogress";
 import "nprogress/nprogress.css";
 
 const route = useRoute();
+const router = useRouter();
+
 const newsId = String(route.params.id ?? "");
-
 const comments = ref<any[]>([]);
+const totalComments = ref(0);
 
-const fetchComments = async () => {
-  try {
-    const res = await axios.get(
-      `http://localhost:8080/api/v1/news/${newsId}/comments`
-    );
-    comments.value = res.data;
-  } catch (err) {
-    console.error("Failed to fetch comments:", err);
+const page = ref(Number(route.query._page) || 1);
+const limit = ref(Number(route.query.limit) || 3);
+
+const fetchComments = async ({pushRoute = true} = {}) => {
+  NProgress.start();
+
+  if (pushRoute) {
+    router.replace({
+      query: {
+        ...route.query,
+        _page: page.value,
+        limit: limit.value,
+      },
+    });
   }
+
+  const res = await axios.get(
+    `http://localhost:8080/api/v1/news/${newsId}/comments`,
+    {
+      params: {
+        _page: page.value,
+        limit: limit.value,
+      },
+    }
+  );
+  comments.value = res.data;
+  totalComments.value = Number(res.headers["x-total-count"]);
+  NProgress.done();
+
+  // scroll to comment section
+  const commentSection = document.getElementById("comments-section");
+  if (commentSection) commentSection.scrollIntoView({ behavior: "smooth" });
 };
 
-// เรียกตอนเปิดหน้า
-onMounted(fetchComments);
-
-// Pagination (ใช้ comments.value แทน summary.value)
-const commentsSection = ref<HTMLElement | null>(null);
-const currentPage = ref(1);
-const commentsPerPage = 3;
-const totalComments = computed(() => comments.value.length);
-const totalPages = computed(() =>
-  Math.ceil(totalComments.value / commentsPerPage)
-);
-
-const paginatedComments = computed(() => {
-  const start = (currentPage.value - 1) * commentsPerPage;
-  const end = start + commentsPerPage;
-  return comments.value.slice(start, end);
+onMounted(() => {
+  fetchComments({ pushRoute: false });
 });
 
-const goToPage = (page: number) => {
-  if (page >= 1 && page <= totalPages.value) {
-    NProgress.start();
-    currentPage.value = page;
-    if (commentsSection.value) {
-      commentsSection.value.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
-    }
-    setTimeout(() => NProgress.done(), 300);
-  }
+watch([page, limit], () => {
+  fetchComments({ pushRoute: true });
+});
+const totalPages = computed(() =>
+  Math.ceil(totalComments.value / limit.value)
+);
+const goToPage = (p: number) => {
+  if (p >= 1 && p <= totalPages.value) page.value = p;
 };
 
-const prevPage = () => goToPage(currentPage.value - 1);
-const nextPage = () => goToPage(currentPage.value + 1);
+
+const prevPage = () => goToPage(page.value - 1);
+const nextPage = () => goToPage(page.value + 1);
 </script>
 
 <template>
@@ -123,18 +131,11 @@ const nextPage = () => goToPage(currentPage.value + 1);
       <!-- Comments List -->
       <div v-else class="space-y-6">
         <div
-          v-for="c in paginatedComments"
+          v-for="c in comments"
           :key="c.createdAt + c.voterName"
           class="transform transition-all duration-300 hover:scale-[1.01] animate-in fade-in slide-in-from-bottom-4 duration-500"
         >
-          <CommentCard
-            :name="c.voterName" 
-            :vote="c.vote"
-            :createdAt="c.createdAt"
-            :comment="c.comment"
-            :imageUrl="Array.isArray(c.imageUrl) ? c.imageUrl[0] : c.imageUrl"
-            class="shadow-sm hover:shadow-lg transition-shadow duration-300 rounded-xl border border-gray-200/50 bg-white/80 backdrop-blur-sm"
-          />
+          <CommentCard :comment="c" class="shadow-sm hover:shadow-lg transition-shadow duration-300 rounded-xl border border-gray-200/50 bg-white/80 backdrop-blur-sm"/>
         </div>
       </div>
     </div>
@@ -142,24 +143,15 @@ const nextPage = () => goToPage(currentPage.value + 1);
     <!-- Enhanced Pagination -->
     <div v-if="totalPages > 1" class="mt-12 mb-8">
       <div class="flex items-center justify-center space-x-1">
+
         <!-- Previous Button -->
         <button
           @click="prevPage"
-          :disabled="currentPage === 1"
+          :disabled="page === 1"
           class="flex items-center px-4 py-2 rounded-lg font-medium transition-all duration-200 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 hover:border-gray-400 hover:shadow-sm disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:border-gray-300 disabled:hover:shadow-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
         >
-          <svg
-            class="w-4 h-4 mr-1"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M15 19l-7-7 7-7"
-            ></path>
+          <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
           </svg>
           Previous
         </button>
@@ -167,39 +159,29 @@ const nextPage = () => goToPage(currentPage.value + 1);
         <!-- Page Numbers -->
         <div class="flex items-center space-x-1 mx-4">
           <button
-            v-for="page in totalPages"
-            :key="page"
-            @click="goToPage(page)"
+            v-for="p in totalPages"
+            :key="p"
+            @click="goToPage(p)"
             :class="[
               'w-10 h-10 rounded-lg font-semibold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2',
-              currentPage === page
+              page === p
                 ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 transform scale-105'
                 : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 hover:border-gray-400 hover:shadow-sm',
             ]"
           >
-            {{ page }}
+            {{ p }}
           </button>
         </div>
 
         <!-- Next Button -->
         <button
           @click="nextPage"
-          :disabled="currentPage === totalPages"
+          :disabled="page === totalPages"
           class="flex items-center px-4 py-2 rounded-lg font-medium transition-all duration-200 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 hover:border-gray-400 hover:shadow-sm disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:border-gray-300 disabled:hover:shadow-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
         >
           Next
-          <svg
-            class="w-4 h-4 ml-1"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M9 5l7 7-7 7"
-            ></path>
+          <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
           </svg>
         </button>
       </div>
@@ -207,8 +189,8 @@ const nextPage = () => goToPage(currentPage.value + 1);
       <!-- Page Info -->
       <div class="text-center mt-4">
         <span class="text-sm text-gray-500">
-          Showing {{ (currentPage - 1) * commentsPerPage + 1 }} to
-          {{ Math.min(currentPage * commentsPerPage, totalComments) }} of
+          Showing {{ (page - 1) * limit + 1 }} to
+          {{ Math.min(page * limit, totalComments) }} of
           {{ totalComments }} comments
         </span>
       </div>

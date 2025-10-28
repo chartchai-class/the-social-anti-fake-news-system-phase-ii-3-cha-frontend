@@ -20,10 +20,11 @@ export interface AuthState {
 }
 export interface CommentDTO {
   id: number;
-  voter: UserDTO; 
-  choice: "FAKE" | "NOT_FAKE";
+  voterName: string;
+  voterProfileImage: string | null;
+  vote: "FAKE" | "NOT_FAKE";
   comment: string | null;
-  imageUrl: string | null;
+  imageUrl: string[] | null;
   createdAt: string;
   newsId: number;
 }
@@ -33,10 +34,10 @@ export interface New {
   topic: string;
   shortDetail: string;
   fullDetail: string;
-  reporter: UserDTO; 
-  status: "FAKE" | "NOT_FAKE" | "UNDECIDED"; 
-  imageNews: string; 
-  createdAt: string; 
+  reporter: UserDTO;
+  status: "FAKE" | "NOT_FAKE" | "UNDECIDED";
+  imageNews: string;
+  createdAt: string;
   votesFake: number;
   votesNotFake: number;
 

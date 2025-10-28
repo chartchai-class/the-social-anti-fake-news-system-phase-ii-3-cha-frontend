@@ -1,23 +1,25 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
 import NewsCard from '@/components/NewsCard.vue';
-import axios from 'axios';
 import type { New } from '@/types';
 import NProgress from 'nprogress';
 import { useRouter, useRoute } from 'vue-router';
+import newsService from '@/services/NewsService';
+import BaseInput from '@/components/BaseInput.vue';
 
 const router = useRouter();
 const route = useRoute();
 
-// State variables to hold the news data, current page, items per page limit, and filter.
 const newsList = ref<New[]>([]);
 const page = ref(1);
-const limit = ref<number | null>(null);
+const limit = ref<number>(4);
 const filter = ref('all');
-const isLoading = ref(false); // New state variable for the loading spinner
-const animationKey = ref(0); // A new key to force animation re-render
+const keyword = ref('');
+const isLoading = ref(false);
+const animationKey = ref(0);
 
-// Function to handle the start and end of the loading state. nprogress is used for the top loading bar.
+const totalItems = ref(0);
+
 const startLoading = () => {
   isLoading.value = true;
   NProgress.start();
@@ -28,7 +30,6 @@ const stopLoading = () => {
   NProgress.done();
 };
 
-// Function to scroll the page to the top smoothly.
 const scrollToTop = () => {
   window.scrollTo({
     top: 0,
@@ -36,112 +37,77 @@ const scrollToTop = () => {
   });
 };
 
-// Computed property to filter the news list based on the selected filter option.
-const filteredNews = computed(() => {
-  if (filter.value === 'all') {
-    return newsList.value;
+const filteredNewsCount = computed(() => {
+  if (filter.value === "FAKE" || filter.value === "fake news") {
+    return "Fake News";
+  } else if (filter.value === "NOT_FAKE" || filter.value === "real news") {
+    return "Not-Fake News";
+  } else {
+    return "All News";
   }
-  if (filter.value === 'fake news') {
-    return newsList.value.filter(news => news.status.toLowerCase() === 'fake news');
-  }
-  if (filter.value === 'real news') {
-    return newsList.value.filter(news => news.status.toLowerCase() === 'not-fake news');
-  }
-  return newsList.value;
 });
 
-// Computed properties for display.
-const newsCount = computed(() => filteredNews.value.length);
-const filteredNewsCount = computed(() => {
-  if (filter.value === 'fake news') {
-    return 'Fake News';
-  } else if (filter.value === 'real news') {
-    return 'Not-Fake News';
-  }
-  return 'All News';
-});
 
 const totalPages = computed(() => {
   const currentLimit = limit.value === null ? 4 : Number(limit.value);
-  return Math.ceil(filteredNews.value.length / currentLimit);
+  return Math.ceil(totalItems.value / currentLimit);
 });
 
-const paginatedNews = computed(() => {
-  const currentLimit = limit.value === null ? 4 : Number(limit.value);
-  const start = (page.value - 1) * currentLimit;
-  const end = start + currentLimit;
-  return filteredNews.value.slice(start, end);
-});
+const paginatedNews = computed(() => newsList.value);
+
 
 // Function to fetch news data from the API.
-const fetchNews = async () => {
-  try {
-    const response = await axios.get<New[]>('https://db-news-theta.vercel.app/api/news');
-    newsList.value = response.data;
-  } catch (err: unknown) {
-    // Narrow the error safely (works for generic errors and Axios errors)
-    let message = 'Unknown error';
-    if (axios.isAxiosError(err)) {
-      const status = err.response?.status;
-      const data = err.response?.data;
-      message = status
-        ? `Request failed with status ${status}${data ? `: ${JSON.stringify(data)}` : ''}`
-        : (err.message ?? 'Network error');
-    } else if (err instanceof Error) {
-      message = err.message;
-    } else if (typeof err === 'string') {
-      message = err;
-    }
+const fetchNews = async ({ pushRoute = true } = {}) => {
+  
+  startLoading()
 
-    console.error('Error fetching news:', err);
-    router.push({ name: 'network-error', query: { message } });
+  if (pushRoute) {
+    router.replace({
+      query: {
+      page: page.value,
+      limit: limit.value,
+      keyword: keyword.value || undefined,
+      status: filter.value,
+      },
+    });
   }
-};
+
+  const res = await newsService.getNews(
+    limit.value,
+    page.value,
+    filter.value,
+    keyword.value || undefined
+  );
+
+  newsList.value = res.data;
+  totalItems.value = Number(res.headers['x-total-count']);
+  stopLoading()
+}
+
+let keywordDebounceTimer: number | undefined
+
+watch(keyword, () => {
+  page.value = 1
+  if (keywordDebounceTimer) clearTimeout(keywordDebounceTimer)
+  keywordDebounceTimer = window.setTimeout(() => {
+    fetchNews({ pushRoute: true })
+    keywordDebounceTimer = undefined
+  }, 500)
+})
 
 // Watchers to trigger loading and scroll on changes.
-watch(filter, () => {
-  startLoading();
-  page.value = 1; // Reset to the first page when the filter changes
-  scrollToTop();
-  animationKey.value++; // Increment key to force animation re-render
-  setTimeout(() => { stopLoading(); }, 300); // Simulate a brief loading time
+watch([filter, page, limit], () => {
+  fetchNews({ pushRoute: true });
 });
-
-watch(limit, (newLimit) => {
-  startLoading();
-  page.value = 1;
-  router.replace({
-    query: {
-      ...route.query,
-      page: String(page.value),
-      limit: String(newLimit),
-    },
-  });
-  scrollToTop();
-  animationKey.value++;
-  setTimeout(() => { stopLoading(); }, 300);
-});
-
-watch(page, (newPage) => {
-  startLoading();
-  router.replace({
-    query: {
-      ...route.query,
-      page: String(newPage),
-      limit: String(limit.value ?? 4),
-    },
-  });
-  scrollToTop();
-  setTimeout(() => { stopLoading(); }, 300);
-});
-
 
 // Fetch news data when the component is first mounted.
 onMounted(() => {
-  const query = route.query;
-  if (query.page) page.value = Number(query.page);
-  if (query.limit) limit.value = Number(query.limit);
-  fetchNews();
+  const q = route.query;
+  if (q.page) page.value = Number(q.page);
+  if (q.limit) limit.value = Number(q.limit);
+  if (q.keyword) keyword.value = String(q.keyword);
+  if (q.status) filter.value = String(q.status);
+  fetchNews({ pushRoute: false });
 });
 
 </script>
@@ -155,6 +121,15 @@ onMounted(() => {
 
     <div class="container mx-auto px-4 py-8 max-w-6xl">
 
+      <div>
+        <BaseInput
+          v-model="keyword"
+          label="Search News"
+          placeholder="Search news..."
+
+        />
+      </div>
+
       <div class="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 mb-8">
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div class="flex items-center gap-3">
@@ -162,7 +137,7 @@ onMounted(() => {
               <div class="w-3 h-3 rounded-full bg-gradient-to-r from-[#19B917] to-green-600"></div>
               <span class="text-lg font-semibold text-gray-800">{{ filteredNewsCount }}</span>
               <span class="bg-gray-100 text-gray-600 px-3 py-1 rounded-full text-sm font-medium">
-                {{ newsCount }} news
+                {{ totalItems }} news
               </span>
             </div>
           </div>
@@ -172,8 +147,8 @@ onMounted(() => {
               <select v-model="filter"
                 class="w-full sm:w-44 appearance-none bg-green-500 border-2 rounded-[50px] px-4 py-3 pr-8 text-white font-medium shadow-sm hover:border-[#19B917] focus:border-[#19B917] focus:ring-4 focus:ring-green-100 focus:outline-none transition-all duration-200">
                 <option value="all" class="text-gray-700 bg-white">All News</option>
-                <option value="fake news" class="text-gray-700 bg-white">Fake News </option>
-                <option value="real news" class="text-gray-700 bg-white">Not-Fake News </option>
+                <option value="FAKE" class="text-gray-700 bg-white">Fake News </option>
+                <option value="NOT_FAKE" class="text-gray-700 bg-white">Not-Fake News </option>
               </select>
               <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
                 <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -230,7 +205,7 @@ onMounted(() => {
           <div class="text-gray-600 font-medium">
             Page {{ page }} of {{ totalPages }}
             <span class="text-gray-400">•</span>
-            Showing {{ paginatedNews.length }} of {{ newsCount }} News
+            Showing {{ paginatedNews.length }} of {{ totalItems }} News
           </div>
 
           <div class="flex items-center gap-2">

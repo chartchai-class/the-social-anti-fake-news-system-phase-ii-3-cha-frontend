@@ -1,35 +1,36 @@
-import axios from 'axios';
-import type { New } from '@/types';
-import type { AxiosResponse } from 'axios';
+import { type AxiosResponse } from 'axios'
+import apiClient from './AxiosClient'
+import type { New } from '@/types'
 
-/**
- * This client points directly to the Vercel mock API
- * and does NOT use the interceptor.
- */
-const apiClient = axios.create({
-  baseURL: 'https://db-news-theta.vercel.app/api', // Your mock API URL
-  headers: {
-    Accept: 'application/json',
-    'Content-Type': 'application/json',
-  },
-});
-
-// This is a default export, which will fix the error in your router
 export default {
-  /**
-   * Fetches the list of news from the mock API.
-   */
-  getNews(perPage: number, page: number): Promise<AxiosResponse<New[]>> {
-    return apiClient.get('/news', {
-      params: { _limit: perPage, _page: page }
-    });
-  },
+    getNews(perPage: number, page: number, status?: string, topic?: string): Promise<AxiosResponse<New[]>> {
 
-  /**
-   * Fetches a single news item from the mock API.
-   */
-  getNew(id: number): Promise<AxiosResponse<New>> {
-    return apiClient.get(`/news/${id}`);
-  },
+        const params: Record<string, string | number> = {
+            limit: perPage,
+            _page: page,
+        };
+
+        if (status && status !== 'all') {
+            params.status = status;
+        }
+
+        if (topic) {
+            params.topic = topic;
+        }
+
+        return apiClient.get('/api/v1/news', { params });
+    },
+
+    getNew(id: number) {
+        return apiClient.get('/api/v1/news/' + id)
+    },
+    
+    saveNews(news: New) {
+        return apiClient.post('/api/v1/news', news)
+    },
+    
+    deleteNews(id: number) {
+        return apiClient.delete('/api/v1/news/' + id)
+    },
 };
 

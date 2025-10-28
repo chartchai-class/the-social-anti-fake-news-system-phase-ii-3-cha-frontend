@@ -1,5 +1,4 @@
 export type Role = "READER" | "MEMBER" | "ADMIN";
-
 export interface User {
   id: number;
   firstname: string;
@@ -8,7 +7,6 @@ export interface User {
   profileImageUrl: string | null;
   roles: Role[];
 }
-
 export interface UserDTO {
   id: number;
   firstname: string; 
@@ -16,13 +14,10 @@ export interface UserDTO {
   profileImageUrl: string | null;
   roles: Role[];
 }
-
 export interface AuthState {
   token: string | null;
   user: User | null;
 }
-// --- News & Comment Types ---
-
 export interface CommentDTO {
   id: number;
   voter: UserDTO; 
@@ -44,7 +39,7 @@ export interface New {
   createdAt: string; 
   votesFake: number;
   votesNotFake: number;
-  
+
   comments: CommentDTO[];
 }
 export interface MessageState {

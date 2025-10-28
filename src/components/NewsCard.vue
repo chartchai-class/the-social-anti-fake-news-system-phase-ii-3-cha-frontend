@@ -84,19 +84,14 @@ const isFakeNews = computed(() => props.news.status.toLowerCase() === 'fake news
 
             <!-- Reporter Info -->
             <div class="pt-4 border-t border-gray-100">
-              <NewsReporter 
-                :reporter="news.reporter" 
-                :date="news.date" 
-                :time="news.time"
-                class="flex items-center gap-3"
-              />
+              <NewsReporter :news="news" class="flex items-center gap-3" />
             </div>
           </div>
 
           <!-- Image Section -->
           <div class="lg:w-80 h-48 lg:h-64 flex-shrink-0 relative overflow-hidden rounded-xl group">
             <img 
-              :src="news.imageLink" 
+              :src="news.imageNews" 
               :alt="news.topic" 
               class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
               loading="lazy"

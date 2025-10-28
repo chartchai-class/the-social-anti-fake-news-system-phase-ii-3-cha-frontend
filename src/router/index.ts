@@ -13,6 +13,7 @@ import RegisterView from '../views/RegisterView.vue'
 import { useNewsStore } from '@/stores/new'
 import ProfileView from '@/views/ProfileView.vue';
 import ManageMemberView from '@/views/ManageMemberView.vue';
+import AddNewsView from '@/views/news/AddNewsView.vue'
 
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),
@@ -21,6 +22,11 @@ const router = createRouter({
       path: '/',
       name: 'home-view',
       component: HomeView
+    },
+    {
+      path: '/add-news',
+      name: 'add-news-view',
+      component: AddNewsView
     },
     {
       path: '/manage-members',
@@ -120,4 +126,3 @@ router.afterEach(() => {
 })
 
 export default router
-

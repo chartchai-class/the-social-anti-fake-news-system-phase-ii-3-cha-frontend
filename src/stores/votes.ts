@@ -23,12 +23,12 @@ export interface VoteSummary {
 
 export interface CastVotePayload {
   newsId: string
-  name: string
   vote: VoteChoice
   comment?: string
-  imageUrl?: string
+  imageUrl?: string[] | null
   createdAt: string
 }
+
 
 const createEmptySummary = (): VoteSummary => ({
   notFake: 0,
@@ -107,7 +107,10 @@ export const useVotesStore = defineStore("votes", {
       const requestBody = {
         vote: payload.vote === "not_fake" ? "NOT_FAKE" : "FAKE",
         comment: payload.comment?.trim() || null,
-        imageUrl: payload.imageUrl?.trim() ? [payload.imageUrl.trim()] : [],
+        imageUrl:
+          Array.isArray(payload.imageUrl) && payload.imageUrl.length > 0
+            ? payload.imageUrl
+            : null,
       }
 
       const { data } = await apiClient.post(
@@ -116,7 +119,7 @@ export const useVotesStore = defineStore("votes", {
         { headers },
       )
 
-      const voteItem = mapCommentDtoToVoteItem(data, payload.name)
+      const voteItem = mapCommentDtoToVoteItem(data)
       const existingSummary = this.byId[payload.newsId]
 
       const baseSummary = existingSummary

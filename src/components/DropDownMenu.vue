@@ -4,7 +4,8 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useMessageStore } from '@/stores/message'
 
-type MenuAction = 'manage-members' | 'profile' | 'logout' | 'login'
+// ADDED 'deleted-news' action
+type MenuAction = 'manage-members' | 'profile' | 'logout' | 'login' | 'deleted-news'
 
 interface MenuItem {
   label: string
@@ -64,10 +65,16 @@ const dropdownItems = computed<MenuItem[]>(() => {
     },
   ]
 
+  // Add Admin-specific items
   if (authStore.user?.roles.includes('ADMIN')) {
     items.unshift({
       label: 'Manage Member',
       action: 'manage-members',
+    })
+    // ADDED: Deleted News item for Admins
+    items.splice(1, 0, { // Insert after "Manage Member"
+      label: 'Deleted News',
+      action: 'deleted-news',
     })
   }
 
@@ -118,14 +125,24 @@ const handleMenuSelect = async (action: MenuAction) => {
     return
   }
 
-  const targetRoute =
-    action === 'manage-members'
-      ? { name: 'manage-member-view' as const }
-      : action === 'profile'
-        ? { name: 'profile-view' as const }
-        : { name: 'login' as const }
+  // UPDATED: Handle navigation for all actions
+  let targetRouteName: 'manage-member-view' | 'profile-view' | 'login' | 'deleted-news-view'
 
-  await router.push(targetRoute)
+  switch (action) {
+    case 'manage-members':
+      targetRouteName = 'manage-member-view'
+      break
+    case 'deleted-news':
+      targetRouteName = 'deleted-news-view'
+      break
+    case 'profile':
+      targetRouteName = 'profile-view'
+      break
+    default: // 'login'
+      targetRouteName = 'login'
+  }
+
+  await router.push({ name: targetRouteName })
 }
 
 const handleClickOutside = (event: MouseEvent) => {

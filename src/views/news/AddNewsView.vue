@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
+import apiClient from '@/services/AxiosClient'
 import NewsService, { type CreateNewsPayload } from '@/services/NewsService'
 import { useAuthStore } from '@/stores/auth'
 import { useMessageStore } from '@/stores/message'
@@ -17,6 +18,11 @@ const imageUrl = ref('')
 const status = ref<'FAKE' | 'NOT_FAKE' | 'UNDECIDED'>('UNDECIDED')
 const isSubmitting = ref(false)
 const formError = ref<string | null>(null)
+const isUploadingImage = ref(false)
+const uploadMessage = ref<string | null>(null)
+const uploadMessageType = ref<'success' | 'error' | null>(null)
+const fileInput = ref<HTMLInputElement | null>(null)
+const hasImage = computed(() => cleanedImageUrl.value.length > 0)
 
 const hasAuthoringAccess = computed(() => {
   const roles = authStore.user?.roles ?? []
@@ -45,7 +51,8 @@ const canSubmit = computed(() => {
     shortDetail.value.trim().length > 0 &&
     fullDetail.value.trim().length > 0 &&
     isImageUrlValid.value &&
-    !isSubmitting.value
+    !isSubmitting.value &&
+    !isUploadingImage.value
   )
 })
 
@@ -56,6 +63,11 @@ const resetForm = () => {
   imageUrl.value = ''
   status.value = 'UNDECIDED'
   formError.value = null
+  uploadMessage.value = null
+  uploadMessageType.value = null
+  if (fileInput.value) {
+    fileInput.value.value = ''
+  }
 }
 
 const ensureAuthenticated = () => {
@@ -72,6 +84,39 @@ const ensureAuthenticated = () => {
     return false
   }
   return true
+}
+
+const uploadImageToBackend = async (file: File): Promise<string> => {
+  const formData = new FormData()
+  formData.append('image', file)
+
+  const { data } = await apiClient.post('/uploadImage', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+
+  if (typeof data === 'string' && data.trim().length > 0) {
+    return data
+  }
+
+  const candidate =
+    (data && typeof data === 'object' && 'url' in data && typeof data.url === 'string' && data.url) ||
+    (data && typeof data === 'object' && 'name' in data && typeof (data as { name?: string }).name === 'string' && (data as { name?: string }).name) ||
+    ''
+
+  if (!candidate) {
+    throw new Error('Upload succeeded but no image URL was returned.')
+  }
+
+  return candidate
+}
+
+const clearImage = () => {
+  imageUrl.value = ''
+  uploadMessage.value = null
+  uploadMessageType.value = null
+  if (fileInput.value) {
+    fileInput.value.value = ''
+  }
 }
 
 const submitForm = async () => {
@@ -129,6 +174,48 @@ const submitForm = async () => {
     }
   } finally {
     isSubmitting.value = false
+  }
+}
+
+const onImageFileSelected = async (event: Event) => {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0] ?? null
+  uploadMessage.value = null
+  uploadMessageType.value = null
+
+  if (!file) {
+    return
+  }
+
+  if (!file.type.startsWith('image/')) {
+    uploadMessage.value = 'Please select a valid image file.'
+    uploadMessageType.value = 'error'
+    input.value = ''
+    return
+  }
+
+  isUploadingImage.value = true
+
+  try {
+    const uploadedUrl = await uploadImageToBackend(file)
+    imageUrl.value = uploadedUrl
+    uploadMessage.value = 'Image uploaded successfully.'
+    uploadMessageType.value = 'success'
+  } catch (error) {
+    console.error('Failed to upload image:', error)
+    if (axios.isAxiosError(error)) {
+      const statusCode = error.response?.status
+      uploadMessage.value =
+        statusCode && statusCode >= 500
+          ? 'Server error while uploading. Please try again later.'
+          : 'Could not upload the image. Please try again.'
+    } else {
+      uploadMessage.value = 'Could not upload the image. Please try again.'
+    }
+    uploadMessageType.value = 'error'
+  } finally {
+    isUploadingImage.value = false
+    input.value = ''
   }
 }
 
@@ -207,16 +294,68 @@ onMounted(() => {
             </div>
 
             <div>
-              <label class="mb-2 block text-sm font-semibold text-slate-700">Image URL</label>
-              <input
-                v-model="imageUrl"
-                type="url"
-                placeholder="https://example.com/image.jpg"
-                class="w-full rounded-2xl border border-slate-200 bg-white/90 px-4 py-3 text-base shadow-sm transition focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100"
-              />
-              <p v-if="!isImageUrlValid" class="mt-2 text-sm font-medium text-red-500">
-                Please provide a valid image URL (including http/https).
-              </p>
+              <label class="mb-2 block text-sm font-semibold text-slate-700">Cover Image</label>
+              <div class="space-y-3">
+                <label
+                  class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-emerald-200 bg-white/80 px-4 py-6 text-center transition hover:border-emerald-300 hover:bg-emerald-50"
+                  >
+                  <input
+                    ref="fileInput"
+                    type="file"
+                    accept="image/*"
+                    class="hidden"
+                    :disabled="isUploadingImage"
+                    @change="onImageFileSelected"
+                  />
+                  <div class="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 shadow-inner">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                  </div>
+                  <div class="space-y-1">
+                    <p class="text-sm font-semibold text-emerald-700">
+                      {{ isUploadingImage ? 'Uploading image…' : 'Upload cover image' }}
+                    </p>
+                  <p class="text-xs text-slate-500">PNG, JPG, GIF up to 5MB</p>
+                  </div>
+                </label>
+
+                <p
+                  v-if="uploadMessage"
+                  :class="[
+                    'text-sm font-semibold',
+                    uploadMessageType === 'success' ? 'text-emerald-600' : 'text-red-500'
+                  ]"
+                >
+                  {{ uploadMessage }}
+                </p>
+
+                <div class="space-y-2">
+                  <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Or use an image URL
+                  </label>
+                  <input
+                    v-model="imageUrl"
+                    type="url"
+                    placeholder="https://example.com/image.jpg"
+                    class="w-full rounded-2xl border border-slate-200 bg-white/90 px-4 py-3 text-base shadow-sm transition focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100"
+                  />
+                  <p v-if="!isImageUrlValid" class="text-xs font-medium text-red-500">
+                    Please provide a valid image URL (including http/https).
+                  </p>
+                </div>
+                <button
+                  v-if="hasImage"
+                  type="button"
+                  class="inline-flex items-center gap-2 rounded-full border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-500 transition hover:border-red-300 hover:bg-red-50"
+                  @click="clearImage"
+                >
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                  Remove image
+                </button>
+              </div>
             </div>
           </div>
 
@@ -236,7 +375,7 @@ onMounted(() => {
                   <svg class="mb-3 h-12 w-12 text-emerald-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5L19.5 6.75m-15 10.5l5.25-5.25 3 3L17.25 7.5m-.75 4.5h3a2.25 2.25 0 012.25 2.25v5.25A2.25 2.25 0 0119.5 21H4.5A2.25 2.25 0 012.25 18.75V6.75A2.25 2.25 0 014.5 4.5h9.75" />
                   </svg>
-                  <p class="text-sm font-medium text-emerald-600">Enter an image URL to preview it here</p>
+                  <p class="text-sm font-medium text-emerald-600">Upload or enter an image URL to preview it here</p>
                   <p class="mt-1 text-xs text-slate-400">Supports JPG, PNG, GIF, WebP.</p>
                 </div>
               </div>
@@ -287,5 +426,5 @@ onMounted(() => {
         </div>
       </form>
     </div>
-  </div>
+  </div> 
 </template>

@@ -9,11 +9,19 @@ import { useAuthStore } from '@/stores/auth'
 const messageStore = useMessageStore()
 const { messages } = storeToRefs(messageStore)
 const authStore = useAuthStore()
+const router = useRouter()
 
-const fallbackAvatar =
-  'https://images.unsplash.com/photo-1543852786-1cf6624b9987?auto=format&fit=crop&w=200&q=80'
+const fallbackAvatar = computed(() => {
+  const source = authStore.user
+  const initialSource =
+    `${source?.firstname ?? ''}${source?.lastname ?? ''}`.trim() || source?.email || 'G'
+  const seed = encodeURIComponent(initialSource.charAt(0).toUpperCase())
+  const base =
+    'https://api.dicebear.com/7.x/initials/svg?backgroundColor=b6e3f4,c0aede,d1d4f9&radius=50&bold=true'
+  return `${base}&seed=${seed}`
+})
 
-const headerAvatar = computed(() => authStore.user?.profileImageUrl || fallbackAvatar)
+const headerAvatar = computed(() => authStore.user?.profileImageUrl || fallbackAvatar.value)
 const headerName = computed(() => {
   if (!authStore.user) {
     return ''

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import axios from 'axios'
 import UserService from '@/services/UserService'
 import type { User } from '@/types'
 import { useAuthStore } from '@/stores/auth'
@@ -10,10 +9,17 @@ const authStore = useAuthStore()
 const profile = ref<User | null>(authStore.user)
 const isLoading = ref(false)
 
-const fallbackAvatar =
-  'https://api.dicebear.com/7.x/avataaars/svg?backgroundColor=b6e3f4,c0aede,d1d4f9&radius=50'
+const fallbackAvatar = computed(() => {
+  const source = profile.value
+  const initialSource =
+    `${source?.firstname ?? ''}${source?.lastname ?? ''}`.trim() || source?.email || 'G'
+  const seed = encodeURIComponent(initialSource.charAt(0).toUpperCase())
+  const base =
+    'https://api.dicebear.com/7.x/initials/svg?backgroundColor=b6e3f4,c0aede,d1d4f9&radius=50&bold=true'
+  return `${base}&seed=${seed}`
+})
 
-const avatarUrl = computed(() => profile.value?.profileImageUrl || fallbackAvatar)
+const avatarUrl = computed(() => profile.value?.profileImageUrl || fallbackAvatar.value)
 
 const fullName = computed(() => {
   if (!profile.value) return ''
@@ -51,12 +57,13 @@ const fetchProfile = async () => {
 
   if (!token) {
     profile.value = {
+      id: 0,
       firstname: 'Guest',
       lastname: '',
       email: 'guest@example.com',
       roles: ['READER'],
       profileImageUrl: ''
-    } as User
+    }
     return
   }
 
@@ -68,12 +75,13 @@ const fetchProfile = async () => {
     localStorage.setItem('user', JSON.stringify(data))
   } catch {
     profile.value = {
+      id: 0,
       firstname: 'Guest',
       lastname: '',
       email: 'guest@example.com',
       roles: ['READER'],
       profileImageUrl: ''
-    } as User
+    }
   } finally {
     isLoading.value = false
   }

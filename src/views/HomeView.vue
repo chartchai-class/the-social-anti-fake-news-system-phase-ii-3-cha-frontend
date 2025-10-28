@@ -6,9 +6,11 @@ import NProgress from 'nprogress';
 import { useRouter, useRoute } from 'vue-router';
 import newsService from '@/services/NewsService';
 import BaseInput from '@/components/BaseInput.vue';
+import { useMessageStore } from '@/stores/message';
 
 const router = useRouter();
 const route = useRoute();
+const messageStore = useMessageStore();
 
 const newsList = ref<New[]>([]);
 const page = ref(1);
@@ -19,6 +21,9 @@ const isLoading = ref(false);
 const animationKey = ref(0);
 
 const totalItems = ref(0);
+
+const isConfirmModalVisible = ref(false);
+const newsToDelete = ref<New | null>(null);
 
 const startLoading = () => {
   isLoading.value = true;
@@ -56,7 +61,6 @@ const totalPages = computed(() => {
 const paginatedNews = computed(() => newsList.value);
 
 
-// Function to fetch news data from the API.
 const fetchNews = async ({ pushRoute = true } = {}) => {
   
   startLoading()
@@ -84,6 +88,48 @@ const fetchNews = async ({ pushRoute = true } = {}) => {
   stopLoading()
 }
 
+const handleRequestDelete = (newsItem: New) => {
+  newsToDelete.value = newsItem;
+  isConfirmModalVisible.value = true;
+};
+
+const cancelDelete = () => {
+  isConfirmModalVisible.value = false;
+  newsToDelete.value = null;
+};
+
+const confirmDelete = async () => {
+  if (!newsToDelete.value) return;
+
+  isConfirmModalVisible.value = false;
+  try {
+    await newsService.deleteNews(newsToDelete.value.id);
+    
+    messageStore.updateMessages('News item deleted successfully!');
+    setTimeout(() => messageStore.resetMessages(), 3000);
+
+    handleNewsDeleted(newsToDelete.value.id);
+
+  } catch (error) {
+    console.error('Error deleting news:', error);
+    messageStore.updateMessages('Error: Could not delete news item. (Admin Only)');
+    setTimeout(() => messageStore.resetMessages(), 3000);
+  } finally {
+    newsToDelete.value = null;
+  }
+};
+
+
+const handleNewsDeleted = (deletedNewsId: string) => {
+  
+  if (paginatedNews.value.length === 1 && page.value > 1) {
+    page.value--;
+  } else {
+    fetchNews({ pushRoute: true });
+  }
+  animationKey.value++;
+};
+
 let keywordDebounceTimer: number | undefined
 
 watch(keyword, () => {
@@ -95,12 +141,10 @@ watch(keyword, () => {
   }, 500)
 })
 
-// Watchers to trigger loading and scroll on changes.
 watch([filter, page, limit], () => {
   fetchNews({ pushRoute: true });
 });
 
-// Fetch news data when the component is first mounted.
 onMounted(() => {
   const q = route.query;
   if (q.page) page.value = Number(q.page);
@@ -113,12 +157,9 @@ onMounted(() => {
 </script>
 
 <template>
-  <!-- Link to the NProgress CSS file. This is necessary to load the core styles. -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/nprogress/0.2.0/nprogress.min.css" />
 
   <div class="min-h-screen bg-gradient-to-br from-gray-50 via-white to-green-300 relative">
-    <!-- Loading spinner in the top right corner, visible only when `isLoading` is true. -->
-
     <div class="container mx-auto px-4 py-8 max-w-6xl">
 
       <div>
@@ -126,7 +167,6 @@ onMounted(() => {
           v-model="keyword"
           label="Search News"
           placeholder="Search news..."
-
         />
       </div>
 
@@ -192,9 +232,11 @@ onMounted(() => {
           v-for="(news, index) in paginatedNews"
           :key="news.id + '-' + animationKey"
           :news="news"
+          @news-deleted="handleNewsDeleted"
+          @request-delete="handleRequestDelete" 
           :class="[
             'transform transition-all duration-300 hover:scale-[1.02] hover:shadow-xl',
-            'animate-fade-in-up opacity-0',
+            'animate-fade-in-up', 
             { 'delay-100': index % 2 === 1 }
           ]"
         />
@@ -254,5 +296,56 @@ onMounted(() => {
         </div>
       </div>
     </div>
+
+    <Transition
+      enter-active-class="transition-opacity duration-200 ease-out"
+      enter-from-class="opacity-0"
+      enter-to-class="opacity-100"
+      leave-active-class="transition-opacity duration-200 ease-in"
+      leave-from-class="opacity-100"
+      leave-to-class="opacity-0"
+    >
+      <div v-if="isConfirmModalVisible" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="cancelDelete"></div>
+
+        <Transition
+          enter-active-class="transition-all duration-300 ease-out"
+          enter-from-class="opacity-0 scale-90 translate-y-4"
+          enter-to-class="opacity-100 scale-100 translate-y-0"
+          leave-active-class="transition-all duration-200 ease-in"
+          leave-from-class="opacity-100 scale-100 translate-y-0"
+          leave-to-class="opacity-0 scale-90 translate-y-4"
+        >
+          <div v-if="isConfirmModalVisible" class="relative z-10 bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="p-6 text-center">
+              <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mt-6">
+                <span class="text-4xl">🗑️</span>
+              </div>
+              <h3 class="text-2xl font-semibold text-gray-900 mt-4">Delete News Item?</h3>
+              <p class="text-gray-600 mt-2 px-4">
+                Are you sure you want to delete this news item?
+                <strong class="block mt-1">{{ newsToDelete?.topic }}</strong>
+              </p>
+            </div>
+            <div class="p-6 bg-gray-50 flex justify-end gap-3">
+              <button
+                @click="cancelDelete"
+                class="px-5 py-2.5 rounded-xl font-semibold bg-gray-200 text-gray-700 hover:bg-gray-300 transition-all duration-200"
+              >
+                Cancel
+              </button>
+              <button
+                @click="confirmDelete"
+                class="px-5 py-2.5 rounded-xl font-semibold bg-red-600 text-white hover:bg-red-700 transition-all duration-200"
+              >
+                Confirm Delete
+              </button>
+            </div>
+          </div>
+        </Transition>
+      </div>
+    </Transition>
+
   </div>
 </template>
+

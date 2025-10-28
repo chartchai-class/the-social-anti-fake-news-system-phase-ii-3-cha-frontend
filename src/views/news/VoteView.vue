@@ -13,6 +13,15 @@ const newsId = String(route.params.id ?? '')
 const votes = useVotesStore()
 const messageStore = useMessageStore()
 
+interface ImageAttachment {
+  id: string
+  previewUrl: string
+  file?: File
+  remoteUrl?: string
+}
+
+const createAttachmentId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
+
 const resolveUploadEndpoint = () => {
   const configured = import.meta.env.VITE_UPLOAD_URL
   if (configured && configured.trim().length > 0) {
@@ -47,13 +56,10 @@ const uploadImageToSupabase = async (file: File): Promise<string> => {
 const choice = ref<Choice | ''>('')
 const comment = ref('')
 const imageInput = ref<HTMLInputElement | null>(null)
-const imageFile = ref<File | null>(null)
-const uploadedImageUrl = ref<string | null>(null)
-const imagePreviewUrl = ref<string | null>(null)
+const attachments = ref<ImageAttachment[]>([])
 const uploadError = ref<string | null>(null)
 const isSubmitting = ref(false)
 const isUploadingImage = ref(false)
-let objectPreviewUrl: string | null = null
 
 const canSubmit = computed(
   () => choice.value !== '' && !isSubmitting.value && !isUploadingImage.value,
@@ -67,51 +73,56 @@ onMounted(async () => {
   }
 })
 
-const resetPreview = () => {
-  if (objectPreviewUrl) {
-    URL.revokeObjectURL(objectPreviewUrl)
-    objectPreviewUrl = null
+const revokePreview = (attachment: ImageAttachment) => {
+  if (attachment.previewUrl.startsWith('blob:')) {
+    URL.revokeObjectURL(attachment.previewUrl)
   }
-  imagePreviewUrl.value = null
 }
 
-const removeImage = () => {
-  resetPreview()
-  imageFile.value = null
-  uploadedImageUrl.value = null
+const resetAttachments = () => {
+  attachments.value.forEach(revokePreview)
+  attachments.value = []
   uploadError.value = null
   if (imageInput.value) {
     imageInput.value.value = ''
   }
 }
 
-const setPreviewFromFile = (file: File) => {
-  resetPreview()
-  objectPreviewUrl = URL.createObjectURL(file)
-  imagePreviewUrl.value = objectPreviewUrl
+const removeAttachment = (id: string) => {
+  const index = attachments.value.findIndex((item) => item.id === id)
+  if (index >= 0) {
+    revokePreview(attachments.value[index])
+    attachments.value.splice(index, 1)
+  }
+  uploadError.value = null
+  if (attachments.value.length === 0 && imageInput.value) {
+    imageInput.value.value = ''
+  }
 }
 
-const setPreviewFromRemote = (url: string) => {
-  if (objectPreviewUrl) {
-    URL.revokeObjectURL(objectPreviewUrl)
-    objectPreviewUrl = null
-  }
-  imagePreviewUrl.value = url
+const addFilesAsAttachments = (files: FileList | null) => {
+  if (!files) return
+  Array.from(files).forEach((file) => {
+    const id = createAttachmentId()
+    const previewUrl = URL.createObjectURL(file)
+    attachments.value.push({
+      id,
+      previewUrl,
+      file,
+    })
+  })
 }
 
 const onImageSelected = (event: Event) => {
   const input = event.target as HTMLInputElement
-  const file = input.files?.[0] ?? null
+  const selectedFiles = input.files
 
-  if (!file) {
-    removeImage()
+  if (!selectedFiles || selectedFiles.length === 0) {
     return
   }
 
-  imageFile.value = file
-  uploadedImageUrl.value = null
+  addFilesAsAttachments(selectedFiles)
   uploadError.value = null
-  setPreviewFromFile(file)
 
   if (imageInput.value) {
     imageInput.value.value = ''
@@ -120,23 +131,30 @@ const onImageSelected = (event: Event) => {
   }
 }
 
-const ensureUploadedImageUrl = async (): Promise<string | null> => {
-  if (uploadedImageUrl.value) {
-    return uploadedImageUrl.value
+const ensureUploadedImageUrls = async (): Promise<string[]> => {
+  const attachmentsNeedingUpload = attachments.value.filter(
+    (item) => item.file && !item.remoteUrl,
+  )
+  if (attachmentsNeedingUpload.length === 0) {
+    return attachments.value
+      .map((item) => item.remoteUrl)
+      .filter((url): url is string => typeof url === 'string' && url.trim().length > 0)
   }
-  if (!imageFile.value) {
-    return null
-  }
-
   isUploadingImage.value = true
   uploadError.value = null
 
   try {
-    const url = await uploadImageToSupabase(imageFile.value)
-    uploadedImageUrl.value = url
-    setPreviewFromRemote(url)
-    imageFile.value = null
-    return url
+    for (const attachment of attachmentsNeedingUpload) {
+      if (!attachment.file) continue
+      const url = await uploadImageToSupabase(attachment.file)
+      attachment.remoteUrl = url
+      attachment.file = undefined
+      revokePreview(attachment)
+      attachment.previewUrl = url
+    }
+    return attachments.value
+      .map((item) => item.remoteUrl)
+      .filter((url): url is string => typeof url === 'string' && url.trim().length > 0)
   } catch (error: unknown) {
     console.error('Image upload failed:', error)
     if (axios.isAxiosError(error)) {
@@ -156,7 +174,7 @@ const ensureUploadedImageUrl = async (): Promise<string | null> => {
 }
 
 onBeforeUnmount(() => {
-  removeImage()
+  resetAttachments()
 })
 
 async function onSubmit() {
@@ -167,9 +185,9 @@ async function onSubmit() {
 
   isSubmitting.value = true
 
-  let imageUrlForPayload: string | null = null
+  let imageUrlsForPayload: string[] = []
   try {
-    imageUrlForPayload = await ensureUploadedImageUrl()
+    imageUrlsForPayload = await ensureUploadedImageUrls()
   } catch (error) {
     const message =
       uploadError.value ??
@@ -184,7 +202,7 @@ async function onSubmit() {
     await votes.castVote({
       newsId,
       comment: comment.value.trim() || undefined,
-      imageUrl: imageUrlForPayload ? [imageUrlForPayload] : undefined,
+      imageUrl: imageUrlsForPayload.length > 0 ? imageUrlsForPayload : undefined,
       vote: choice.value as 'not_fake' | 'fake',
       createdAt: new Date().toISOString(),
     })
@@ -196,7 +214,7 @@ async function onSubmit() {
 
     choice.value = ''
     comment.value = ''
-    removeImage()
+    resetAttachments()
   } catch (error) {
     console.error('Failed to submit vote:', error)
     const message =
@@ -344,19 +362,20 @@ async function onSubmit() {
                     <input
                       ref="imageInput"
                       type="file"
+                      multiple
                       accept="image/*"
                       class="sr-only"
                       @change="onImageSelected"
                     />
-                    {{ imagePreviewUrl ? 'Replace image' : 'Upload from device' }}
+                    {{ attachments.length > 0 ? 'Add more images' : 'Upload from device' }}
                   </label>
                   <button
-                    v-if="imagePreviewUrl"
+                    v-if="attachments.length > 0"
                     type="button"
                     class="px-3 py-2 text-sm font-medium text-red-500 hover:text-red-600 transition-colors duration-200"
-                    @click="removeImage"
+                    @click="resetAttachments"
                   >
-                    Remove
+                    Remove all
                   </button>
                   <span
                     v-if="isUploadingImage"
@@ -382,31 +401,44 @@ async function onSubmit() {
                   {{ uploadError }}
                 </p>
                 <div
-                  v-if="imagePreviewUrl"
-                  class="mt-4 relative p-4 bg-gray-50 rounded-xl border-2 border-dashed border-gray-200"
+                  v-if="attachments.length > 0"
+                  class="mt-4 grid gap-4 sm:grid-cols-2"
                 >
-                  <img
-                    :src="imagePreviewUrl"
-                    alt="Selected image preview"
-                    class="max-h-48 max-w-full object-contain rounded-lg shadow-md mx-auto"
-                  />
                   <div
-                    v-if="isUploadingImage"
-                    class="absolute inset-0 bg-white/70 backdrop-blur-sm flex items-center justify-center rounded-xl"
+                    v-for="image in attachments"
+                    :key="image.id"
+                    class="relative p-4 bg-gray-50 rounded-xl border-2 border-dashed border-gray-200"
                   >
-                    <svg
-                      class="w-6 h-6 animate-spin text-blue-500"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
+                    <img
+                      :src="image.previewUrl"
+                      alt="Selected image preview"
+                      class="max-h-48 max-w-full object-contain rounded-lg shadow-md mx-auto"
+                    />
+                    <button
+                      type="button"
+                      class="absolute top-2 right-2 rounded-full bg-white/80 text-red-500 hover:text-red-600 px-2 py-1 text-xs font-semibold shadow"
+                      @click="removeAttachment(image.id)"
                     >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                      ></path>
-                    </svg>
+                      Remove
+                    </button>
+                    <div
+                      v-if="isUploadingImage && image.file"
+                      class="absolute inset-0 bg-white/70 backdrop-blur-sm flex items-center justify-center rounded-xl"
+                    >
+                      <svg
+                        class="w-6 h-6 animate-spin text-blue-500"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                        ></path>
+                      </svg>
+                    </div>
                   </div>
                 </div>
               </div>

@@ -11,6 +11,7 @@ export interface UserDTO {
   id: number;
   firstname: string; 
   lastname: string; 
+  email: string;
   profileImageUrl: string | null;
   roles: Role[];
 }

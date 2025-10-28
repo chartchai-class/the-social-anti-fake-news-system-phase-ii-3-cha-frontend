@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { type New } from '@/types';
 import NewsReporter from '@/components/NewsReporter.vue';
+import { useAuthStore } from '@/stores/auth'; 
+const props = withDefaults(defineProps<{
+  news: New,
+  mode?: 'default' | 'deleted' 
+}>(), {
+  mode: 'default'
+});
 
-const props = defineProps<{
-  news: New
-}>();
-
-// Helper to normalize status values coming from the backend
+const authStore = useAuthStore(); 
 const statusInfo = computed(() => {
   const rawStatus = (props.news.status ?? 'UNDECIDED').toString().toUpperCase()
 
@@ -45,7 +48,6 @@ const statusInfo = computed(() => {
   }
 })
 
-// Logic for truncating the short detail based on your requirement
 const truncatedDetail = computed(() => {
   const wordLimit = 150;
   if (props.news.shortDetail.length > wordLimit) {
@@ -55,34 +57,72 @@ const truncatedDetail = computed(() => {
 });
 
 const isFakeNews = computed(() => statusInfo.value.status === 'FAKE');
+
+const emit = defineEmits(['news-deleted', 'request-delete', 'request-restore']);
+
+const openDeleteModal = (event: Event) => {
+  event.preventDefault(); 
+  event.stopPropagation(); 
+  emit('request-delete', props.news); 
+};
+
+const openRestoreModal = (event: Event) => {
+  event.preventDefault();
+  event.stopPropagation();
+  emit('request-restore', props.news); 
+};
+
 </script>
 
 <template>
   <RouterLink :to="{ name: 'news-detail-view', params: { id: news.id } }" class="block group">
     <article class="relative bg-white border-2 border-gray-100 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden group-hover:border-gray-200 group-hover:scale-[1.01] backdrop-blur-sm">
       
-      <!-- Status Indicator Bar -->
       <div :class="[
         'absolute top-0 left-0 right-0 h-1 transition-all duration-300',
         statusInfo.bar
       ]"></div>
+      <button
+        v-if="authStore.isAdmin && props.mode === 'default'"
+        @click="openDeleteModal" 
+        class="absolute top-4 right-4 z-20
+               px-4 py-1.5 rounded-lg text-sm font-semibold
+               bg-red-600 text-white shadow-lg 
+               hover:bg-red-700 active:scale-95 transition-all duration-200 
+               opacity-80 group-hover:opacity-100"
+        title="Delete News Item (Admin Only)"
+      >
+        Delete
+      </button>
+      <button
+        v-if="authStore.isAdmin && props.mode === 'deleted'"
+        @click="openRestoreModal" 
+        class="absolute top-4 right-4 z-20
+               px-4 py-1.5 rounded-lg text-sm font-semibold
+               bg-blue-600 text-white shadow-lg 
+               hover:bg-blue-700 active:scale-95 transition-all duration-200 
+               opacity-80 group-hover:opacity-100 flex items-center gap-1.5"
+        title="Restore News Item (Admin Only)"
+      >
+        <span class="text-base">♻️</span>
+        Restore
+      </button>
 
-      <div class="p-6">
+
+      <div class="pt-12 p-6">
         <div class="flex flex-col lg:flex-row gap-6">
           
-          <!-- Content Section -->
           <div class="flex-1 flex flex-col">
             
-            <!-- Title and Description container -->
             <div class="space-y-4 flex-grow">
               
-              <!-- Title - removed line-clamp-2 to prevent text cutoff -->
+              <!-- Title -->
               <div class="space-y-3">
-                <h2 class="text-xl lg:text-4xl font-bold text-gray-900 leading-tight group-hover:text-gray-700 transition-colors duration-200">
+                <h2 class="text-xl lg:text-4xl font-bold text-gray-900 leading-tight group-hover:text-gray-700 transition-colors duration-200 pr-12">
                   {{ news.topic }}
                 </h2>
                 
-                <!-- Status Badge -->
+                <!-- Status Badge - UPDATED -->
                 <div class="flex items-center gap-3">
                   <span :class="[
                     statusInfo.badge,
@@ -94,7 +134,7 @@ const isFakeNews = computed(() => statusInfo.value.status === 'FAKE');
                 </div>
               </div>
 
-              <!-- Description - changed font size and removed line-clamp-3 -->
+              <!-- Description -->
               <div class="text-gray-600 leading-relaxed text-2xl space-y-2">
                 <p>{{ truncatedDetail }}</p>
               </div>
@@ -118,7 +158,7 @@ const isFakeNews = computed(() => statusInfo.value.status === 'FAKE');
             <!-- Image Overlay with Gradient -->
             <div class="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
             
-            <!-- Status Indicator on Image -->
+            <!-- Status Indicator on Image - UPDATED -->
             <div class="absolute top-3 right-3">
               <div :class="[
                 'w-3 h-3 rounded-full shadow-lg',
@@ -129,7 +169,7 @@ const isFakeNews = computed(() => statusInfo.value.status === 'FAKE');
         </div>
       </div>
 
-      <!-- Hover Effect Border Glow -->
+      <!-- Hover Effect Border Glow - UPDATED -->
       <div :class="[
         'absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none',
         isFakeNews ? 'shadow-2xl shadow-red-100' : statusInfo.status === 'NOT_FAKE' ? 'shadow-2xl shadow-green-100' : 'shadow-2xl shadow-yellow-100'
@@ -147,3 +187,4 @@ const isFakeNews = computed(() => statusInfo.value.status === 'FAKE');
     </article>
   </RouterLink>
 </template>
+

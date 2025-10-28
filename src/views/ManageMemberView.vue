@@ -3,7 +3,7 @@ import { ref, computed, watch, onMounted } from 'vue';
 import type { User } from '@/types'; 
 import UserService from '@/services/UserService'; 
 import { useMessageStore } from '@/stores/message'; 
-import { useRouter } from 'vue-router';
+import { useRouter } from 'vue-router'; 
 import BaseInput from '@/components/BaseInput.vue'; 
 
 const searchTerm = ref('');
@@ -11,18 +11,19 @@ const roleFilter = ref('ALL');
 const sortKey = ref<'id-asc' | 'id-desc' | 'name-asc' | 'name-desc' | 'email-asc' | 'email-desc'>('id-asc');
 const currentPage = ref(1);
 const pageSize = ref(4); 
+const totalUsers = ref(0); 
 const users = ref<User[]>([]); 
 const messageStore = useMessageStore();
 const router = useRouter(); 
 
 function fetchUsers() {
-  const page = currentPage.value - 1;
+  const page = currentPage.value - 1; 
   const size = pageSize.value;
   
   UserService.getUsers(page, size, searchTerm.value)
     .then(response => {
-      users.value = response.data;
       totalUsers.value = parseInt(response.headers['x-total-count'] || '0');
+      users.value = response.data;
     })
     .catch(error => {
       console.error("Error fetching users:", error);
@@ -48,17 +49,21 @@ function getUserRole(user: User): 'ADMIN' | 'MEMBER' | 'READER' {
   }
   return 'READER';
 }
+
 function handleRoleChange(user: User, event: Event) {
   const selectElement = event.target as HTMLSelectElement;
   const newRole = selectElement.value as 'MEMBER' | 'READER';
-  const originalRole = getUserRole(user);
+  const originalRole = getUserRole(user); 
+
+  const updateLocalUser = (updatedUser: User) => {
+    const index = users.value.findIndex(u => u.id === user.id);
+    if (index !== -1) users.value[index] = updatedUser;
+  };
 
   if (newRole === 'MEMBER') {
     UserService.upgradeUserToMember(user.id)
       .then(response => {
-        const index = users.value.findIndex(u => u.id === user.id);
-        if (index !== -1) users.value[index] = response.data;
-        
+        updateLocalUser(response.data);
         messageStore.updateMessages(`Upgraded ${user.firstname} to MEMBER`);
         setTimeout(() => messageStore.resetMessages(), 3000);
       })
@@ -67,12 +72,11 @@ function handleRoleChange(user: User, event: Event) {
         messageStore.updateMessages('An error occurred while upgrading the user.');
         selectElement.value = originalRole; 
       });
+  
   } else if (newRole === 'READER') {
     UserService.downgradeUserToReader(user.id)
       .then(response => {
-        const index = users.value.findIndex(u => u.id === user.id);
-        if (index !== -1) users.value[index] = response.data;
-
+        updateLocalUser(response.data);
         messageStore.updateMessages(`Downgraded ${user.firstname} to READER`);
         setTimeout(() => messageStore.resetMessages(), 3000);
       })
@@ -92,9 +96,7 @@ function toggleSort(column: 'name' | 'email') {
   }
 }
 const searchedUsers = computed(() => {
-  if (!searchTerm.value) {
-    return users.value; 
-  }
+  if (!searchTerm.value) return users.value;
   const lowerSearch = searchTerm.value.toLowerCase();
   return users.value.filter(user => 
     user.firstname.toLowerCase().includes(lowerSearch) ||
@@ -104,12 +106,8 @@ const searchedUsers = computed(() => {
 });
 
 const roleFilteredUsers = computed(() => {
-  if (roleFilter.value === 'ALL') {
-    return searchedUsers.value;
-  }
-  return searchedUsers.value.filter(user => 
-    getUserRole(user) === roleFilter.value
-  );
+  if (roleFilter.value === 'ALL') return searchedUsers.value;
+  return searchedUsers.value.filter(user => getUserRole(user) === roleFilter.value);
 });
 
 const sortedUsers = computed(() => {
@@ -118,39 +116,29 @@ const sortedUsers = computed(() => {
   const dir = direction === 'asc' ? 1 : -1;
 
   return usersToSort.sort((a, b) => {
-    if (key === 'id') {
-      return (a.id - b.id) * dir;
-    }
-    if (key === 'name') {
-      const nameA = a.firstname + a.lastname;
-      const nameB = b.firstname + b.lastname;
-      return nameA.localeCompare(nameB) * dir;
-    }
-    if (key === 'email') {
-      return a.email.localeCompare(b.email) * dir;
-    }
+    if (key === 'id') return (a.id - b.id) * dir;
+    if (key === 'name') return (a.firstname + a.lastname).localeCompare(b.firstname + b.lastname) * dir;
+    if (key === 'email') return a.email.localeCompare(b.email) * dir;
     return 0;
   });
 });
+
 const totalPages = computed(() => {
-  if (!sortedUsers.value) return 1;
-  return Math.ceil(sortedUsers.value.length / pageSize.value);
+  return Math.max(1, Math.ceil(totalUsers.value / pageSize.value)); 
 });
 
 const paginatedUsers = computed(() => {
-  if (!sortedUsers.value) return [];
-  const start = (currentPage.value - 1) * pageSize.value;
-  const end = start + pageSize.value;
-  return sortedUsers.value.slice(start, end);
-});
-watch([pageSize, roleFilter, sortKey], () => {
-  currentPage.value = 1;
+  return sortedUsers.value;
 });
 
-watch(searchTerm, () => {
-    currentPage.value = 1;
-    fetchUsers();
+watch([roleFilter, sortKey], () => {
+  currentPage.value = 1;
+  scrollToTop();
 });
+
+watch([searchTerm, pageSize, currentPage], () => {
+    fetchUsers();
+}, { immediate: true }); 
 
 const scrollToTop = () => {
   window.scrollTo({ top: 200, behavior: 'smooth' });
@@ -184,12 +172,12 @@ function nextPage() {
           <div class="relative flex-1">
             <BaseInput 
               v-model="searchTerm"
-              placeholder="Search by name or email..."
+              @keydown.enter="fetchUsers"
+              placeholder="Search by name or email... (Press Enter)"
               label="Search by name or email..."
               class="w-full bg-[#78788029] border-gray-300"
             />
           </div>
-
           <div class="w-full md:w-auto">
             <select 
               id="role-filter" 
@@ -270,7 +258,7 @@ function nextPage() {
                 No members found matching your search.
               </td>
             </tr>
-            <tr v-for="user in paginatedUsers" :key="user.id" class="hover:bg-gray-50 transition-colors">
+            <tr v-for="user in sortedUsers" :key="user.id" class="hover:bg-gray-50 transition-colors">
               <td class="px-6 py-4 whitespace-nowrap">
                 <div class="flex items-center">
                   <div class="flex-shrink-0 h-10 w-10">
@@ -285,7 +273,7 @@ function nextPage() {
               <td class="px-6 py-4 whitespace-nowrap">
                 <div class="text-xl text-gray-900">{{ user.email }}</div>
               </td>
-              <td class_A="px-6 py-4 whitespace-nowrap">
+              <td class="px-6 py-4 whitespace-nowrap">
                 
                 <select
                   class="rounded-lg border-2 shadow-sm font-medium transition-all text-xl
@@ -301,9 +289,9 @@ function nextPage() {
                   :value="getUserRole(user)"
                   @change="handleRoleChange(user, $event)"
                 >
-                  <option v-if="getUserRole(user) === 'ADMIN'" value="ADMIN">Admin</option>
-                  <option value="READER">Reader</option>
-                  <option value="MEMBER">Member</option>
+                  <option v-if="getUserRole(user) === 'ADMIN'" value="ADMIN" class="bg-white text-black">Admin</option>
+                  <option value="READER" class="bg-white text-black">Reader</option>
+                  <option value="MEMBER" class="bg-white text-black">Member</option>
                 </select>
                 <div v-if="user.roles.includes('ADMIN')" class="text-xs text-gray-500 mt-1">(Admin role cannot be changed)</div>
               
@@ -322,7 +310,7 @@ function nextPage() {
               <span class="hidden sm:inline text-gray-400">•</span>
             </span>
             <span v-if="sortedUsers" class="hidden sm:inline">
-              Showing {{ paginatedUsers.length }} of {{ sortedUsers.length }} users
+              Showing {{ sortedUsers.length }} of {{ totalUsers }} users
             </span>
           </div>
 
@@ -374,4 +362,3 @@ function nextPage() {
     </div>
   </div>
 </template>
-

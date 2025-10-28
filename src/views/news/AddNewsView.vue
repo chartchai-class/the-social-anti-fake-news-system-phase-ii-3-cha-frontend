@@ -34,7 +34,6 @@ const cleanedImageUrl = computed(() => imageUrl.value.trim())
 const isImageUrlValid = computed(() => {
   if (!cleanedImageUrl.value) return true
   try {
-    // Validate URL format
     new URL(cleanedImageUrl.value)
     return true
   } catch {
@@ -225,172 +224,168 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-gradient-to-br from-slate-50 via-emerald-50 to-green-200">
-    <div class="mx-auto max-w-5xl px-4 py-12">
-      <div class="mb-10 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-        <div>
-          <p class="text-sm font-semibold uppercase tracking-wide text-emerald-600">
-            Create New Article
-          </p>
-          <h1 class="mt-2 text-4xl font-extrabold text-slate-800">
-            Add News
-          </h1>
-          <p class="mt-2 max-w-2xl text-slate-600">
-            Share breaking stories with the community. Provide a concise summary, full details, and
-            a representative image to make the article stand out.
-          </p>
-        </div>
-
+  <div class="min-h-screen bg-gradient-to-br from-green-50 to-emerald-100">
+    <div class="mx-auto max-w-6xl px-4 py-8">
+      <!-- Header -->
+      <div class="mb-8">
         <button
           type="button"
-          class="inline-flex items-center justify-center rounded-full bg-white/80 px-5 py-3 text-sm font-semibold text-emerald-600 shadow-lg shadow-emerald-500/20 transition-all duration-200 hover:bg-white hover:shadow-xl hover:shadow-emerald-500/30 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+          class="mb-4 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-green-700 transition hover:bg-green-100"
           @click="router.push({ name: 'home-view' })"
         >
-          <svg class="mr-2 h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
           </svg>
           Back to News
         </button>
+        
+        <h1 class="text-3xl font-bold text-gray-900">Add News</h1>
+        <p class="mt-2 text-gray-600">Create and publish a new article</p>
       </div>
 
-      <form
-        class="relative overflow-hidden rounded-3xl border border-white/70 bg-white/90 shadow-2xl shadow-emerald-500/20 backdrop-blur"
-        @submit.prevent="submitForm"
-      >
-        <div
-          class="absolute -top-24 -right-24 h-64 w-64 rounded-full bg-gradient-to-br from-emerald-200 via-emerald-400 to-teal-500 opacity-40 blur-3xl"
-        ></div>
-
-        <div class="relative grid gap-8 p-8 lg:grid-cols-[2fr_1fr]">
-          <div class="space-y-6">
-            <div>
-              <label class="mb-2 block text-sm font-semibold text-slate-700">Headline *</label>
+      <!-- Main Form -->
+      <form @submit.prevent="submitForm" class="space-y-6">
+        <div class="grid gap-6 lg:grid-cols-3">
+          <!-- Left Column - Form Fields -->
+          <div class="lg:col-span-2 space-y-6">
+            <!-- Headline -->
+            <div class="rounded-lg bg-white p-6 shadow">
+              <label class="mb-2 block text-sm font-medium text-gray-700">
+                Topic <span class="text-red-500">*</span>
+              </label>
               <input
                 v-model="topic"
                 type="text"
-                placeholder="Enter the news headline"
-                class="w-full rounded-2xl border border-slate-200 bg-white/90 px-4 py-3 text-base shadow-sm transition focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100"
+                placeholder="Enter the news Topic..."
+                class="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
               />
             </div>
 
-            <div>
-              <label class="mb-2 block text-sm font-semibold text-slate-700">Summary *</label>
+            <!-- Summary -->
+            <div class="rounded-lg bg-white p-6 shadow">
+              <label class="mb-2 block text-sm font-medium text-gray-700">
+                ShortDetail <span class="text-red-500">*</span>
+              </label>
               <textarea
                 v-model="shortDetail"
                 rows="3"
-                placeholder="Provide a short summary for quick reading"
-                class="w-full rounded-2xl border border-slate-200 bg-white/90 px-4 py-3 text-base shadow-sm transition focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100"
+                placeholder="Provide a short Detail of the news..."
+                class="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
               ></textarea>
             </div>
 
-            <div>
-              <label class="mb-2 block text-sm font-semibold text-slate-700">Full Details *</label>
+            <!-- Full Details -->
+            <div class="rounded-lg bg-white p-6 shadow">
+              <label class="mb-2 block text-sm font-medium text-gray-700">
+                Full Details <span class="text-red-500">*</span>
+              </label>
               <textarea
                 v-model="fullDetail"
-                rows="8"
+                rows="10"
                 placeholder="Write the full story here..."
-                class="w-full rounded-2xl border border-slate-200 bg-white/90 px-4 py-3 text-base shadow-sm transition focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100"
+                class="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
               ></textarea>
-            </div>
-
-            <div>
-              <label class="mb-2 block text-sm font-semibold text-slate-700">Cover Image</label>
-              <div class="space-y-3">
-                <label
-                  class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-emerald-200 bg-white/80 px-4 py-6 text-center transition hover:border-emerald-300 hover:bg-emerald-50"
-                  >
-                  <input
-                    ref="fileInput"
-                    type="file"
-                    accept="image/*"
-                    class="hidden"
-                    :disabled="isUploadingImage"
-                    @change="onImageFileSelected"
-                  />
-                  <div class="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 shadow-inner">
-                    <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-                    </svg>
-                  </div>
-                  <div class="space-y-1">
-                    <p class="text-sm font-semibold text-emerald-700">
-                      {{ isUploadingImage ? 'Uploading image…' : 'Upload cover image' }}
-                    </p>
-                  <p class="text-xs text-slate-500">PNG, JPG, GIF up to 5MB</p>
-                  </div>
-                </label>
-
-                <p
-                  v-if="uploadMessage"
-                  :class="[
-                    'text-sm font-semibold',
-                    uploadMessageType === 'success' ? 'text-emerald-600' : 'text-red-500'
-                  ]"
-                >
-                  {{ uploadMessage }}
-                </p>
-
-                <div class="space-y-2">
-                  <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Or use an image URL
-                  </label>
-                  <input
-                    v-model="imageUrl"
-                    type="url"
-                    placeholder="https://example.com/image.jpg"
-                    class="w-full rounded-2xl border border-slate-200 bg-white/90 px-4 py-3 text-base shadow-sm transition focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100"
-                  />
-                  <p v-if="!isImageUrlValid" class="text-xs font-medium text-red-500">
-                    Please provide a valid image URL (including http/https).
-                  </p>
-                </div>
-                <button
-                  v-if="hasImage"
-                  type="button"
-                  class="inline-flex items-center gap-2 rounded-full border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-500 transition hover:border-red-300 hover:bg-red-50"
-                  @click="clearImage"
-                >
-                  <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                  Remove image
-                </button>
-              </div>
             </div>
           </div>
 
-          <div class="flex flex-col gap-6">
-            <div class="rounded-3xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50 p-6 shadow-inner">
-              <h2 class="mb-3 text-lg font-semibold text-emerald-700">Image Preview</h2>
-              <div
-                class="flex h-56 w-full items-center justify-center overflow-hidden rounded-2xl border border-dashed border-emerald-200 bg-white/80"
+          <!-- Right Column - Image Upload & Preview -->
+          <div class="space-y-6">
+            <!-- Image Upload -->
+            <div class="rounded-lg bg-white p-6 shadow">
+              <label class="mb-4 block text-sm font-medium text-gray-700">Cover Image</label>
+
+              <!-- Upload Button -->
+              <label class="block cursor-pointer rounded-lg border-2 border-dashed border-gray-300 p-6 text-center transition hover:border-green-500 hover:bg-green-50">
+                <input
+                  ref="fileInput"
+                  type="file"
+                  accept="image/*"
+                  class="hidden"
+                  :disabled="isUploadingImage"
+                  @change="onImageFileSelected"
+                />
+                <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                </svg>
+                <p class="mt-2 text-sm font-medium text-gray-700">
+                  {{ isUploadingImage ? 'Uploading...' : 'Click to upload' }}
+                </p>
+                <p class="mt-1 text-xs text-gray-500">PNG, JPG, GIF up to 5MB</p>
+              </label>
+
+              <!-- Upload Message -->
+              <p
+                v-if="uploadMessage"
+                :class="[
+                  'mt-3 text-sm font-medium text-center',
+                  uploadMessageType === 'success' ? 'text-green-600' : 'text-red-600'
+                ]"
               >
+                {{ uploadMessage }}
+              </p>
+
+              <!-- URL Input -->
+              <div class="mt-4 space-y-2">
+                <label class="block text-xs font-medium text-gray-600">Or paste image URL</label>
+                <input
+                  v-model="imageUrl"
+                  type="url"
+                  placeholder="https://example.com/image.jpg"
+                  class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
+                />
+                <p v-if="!isImageUrlValid" class="text-xs text-red-600">
+                  Please provide a valid URL
+                </p>
+              </div>
+
+              <!-- Clear Image Button -->
+              <button
+                v-if="hasImage"
+                type="button"
+                class="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50"
+                @click="clearImage"
+              >
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+                Remove Image
+              </button>
+            </div>
+
+            <!-- Image Preview -->
+            <div class="rounded-lg bg-white p-6 shadow">
+              <h3 class="mb-3 text-sm font-medium text-gray-700">Preview</h3>
+              <div class="aspect-video w-full overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
                 <img
                   v-if="imagePreviewUrl"
                   :src="imagePreviewUrl"
-                  alt="News preview"
-                  class="max-h-full max-w-full object-cover"
+                  alt="Preview"
+                  class="h-full w-full object-cover"
                 />
-                <div v-else class="flex flex-col items-center justify-center text-center text-slate-400">
-                  <svg class="mb-3 h-12 w-12 text-emerald-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5L19.5 6.75m-15 10.5l5.25-5.25 3 3L17.25 7.5m-.75 4.5h3a2.25 2.25 0 012.25 2.25v5.25A2.25 2.25 0 0119.5 21H4.5A2.25 2.25 0 012.25 18.75V6.75A2.25 2.25 0 014.5 4.5h9.75" />
+                <div v-else class="flex h-full flex-col items-center justify-center text-center">
+                  <svg class="mb-2 h-12 w-12 text-gray-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
                   </svg>
-                  <p class="text-sm font-medium text-emerald-600">Upload or enter an image URL to preview it here</p>
-                  <p class="mt-1 text-xs text-slate-400">Supports JPG, PNG, GIF, WebP.</p>
+                  <p class="text-sm text-gray-500">No image</p>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        <div class="flex flex-col gap-3 border-t border-emerald-100 bg-white/80 px-8 py-6 sm:flex-row sm:items-center sm:justify-between">
-          <div v-if="formError" class="text-sm font-semibold text-red-500">
+        <!-- Action Buttons -->
+        <div class="rounded-lg bg-white p-6 shadow">
+          <div v-if="formError" class="mb-4 flex items-center gap-2 text-sm font-medium text-red-600">
+            <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+            </svg>
             {{ formError }}
           </div>
-          <div class="flex flex-1 flex-col gap-3 sm:flex-row sm:justify-end">
+          
+          <div class="flex flex-col gap-3 sm:flex-row sm:justify-end">
             <button
               type="button"
-              class="inline-flex items-center justify-center rounded-full border border-emerald-200 px-6 py-3 text-sm font-semibold text-emerald-600 transition hover:border-emerald-300 hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+              class="rounded-lg border border-gray-300 bg-white px-6 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
               @click="resetForm"
             >
               Clear Form
@@ -398,33 +393,14 @@ onMounted(() => {
             <button
               type="submit"
               :disabled="!canSubmit"
-              class="inline-flex items-center justify-center rounded-full bg-gradient-to-r from-emerald-500 via-green-500 to-teal-500 px-8 py-3 text-base font-semibold text-white shadow-lg shadow-emerald-500/40 transition duration-300 hover:scale-105 hover:from-emerald-600 hover:via-emerald-700 hover:to-teal-600 hover:shadow-emerald-500/50 focus:outline-none focus:ring-4 focus:ring-emerald-200 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none"
+              class="rounded-lg bg-green-600 px-8 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <svg
-                v-if="!isSubmitting"
-                class="mr-2 h-5 w-5"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                viewBox="0 0 24 24"
-              >
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-              </svg>
-              <svg
-                v-else
-                class="mr-2 h-5 w-5 animate-spin"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                viewBox="0 0 24 24"
-              >
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 12a8 8 0 018-8" />
-              </svg>
-              {{ isSubmitting ? 'Saving...' : 'Publish News' }}
+              <span v-if="!isSubmitting">Publish News</span>
+              <span v-else>Publishing...</span>
             </button>
           </div>
         </div>
       </form>
     </div>
-  </div> 
+  </div>
 </template>

@@ -41,7 +41,7 @@ export const useAuthStore = defineStore('auth', {
     login(email: string, password: string) {
       return apiClient
         .post('/api/v1/auth/authenticate', {
-          username: email,
+          email: email,
           password: password,
         })
         .then((response) => {

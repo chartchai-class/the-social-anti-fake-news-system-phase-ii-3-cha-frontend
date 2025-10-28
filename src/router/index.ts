@@ -6,12 +6,12 @@ import NewsLayoutView from '@/views/news/LayoutView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 import NetworkErrorView from '@/views/NetworkErrorView.vue'
 import nProgress from 'nprogress'
-import NewsService from '@/services/NewsService' // Make sure this points to the mock API
+import NewsService from '@/services/NewsService' 
 import CommentListView from '@/views/news/CommentListView.vue'
 import LoginView from '@/views/LoginView.vue'
 import RegisterView from '../views/RegisterView.vue'
 import { useNewsStore } from '@/stores/new'
-// ADDED: Import the new view
+import ProfileView from '@/views/ProfileView.vue';
 import ManageMemberView from '@/views/ManageMemberView.vue';
 
 const router = createRouter({
@@ -22,11 +22,15 @@ const router = createRouter({
       name: 'home-view',
       component: HomeView
     },
-    // ADDED: Route for the manage member page mockup
     {
       path: '/manage-members',
       name: 'manage-member-view',
       component: ManageMemberView,
+    },
+    {
+      path: '/profile',
+      name: 'profile-view',
+      component: ProfileView,
     },
     {
       path: '/login',

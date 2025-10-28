@@ -1,33 +1,34 @@
 <script setup lang="ts">
 import { RouterLink, RouterView } from 'vue-router'
-import { useMessageStore } from '@/stores/message';
-import { storeToRefs } from 'pinia'
 import { ref, onMounted, onUnmounted } from 'vue'
-import { SpeedInsights } from "@vercel/speed-insights/vue"
-// Removed auth store imports
+import { storeToRefs } from 'pinia'
+import { SpeedInsights } from '@vercel/speed-insights/vue'
+import { useMessageStore } from '@/stores/message'
+import ProfileMenu from './components/DropDownMenu.vue'
 
 const messageStore = useMessageStore()
 const { messages } = storeToRefs(messageStore)
 
-// Go to top functionality
 const showGoToTop = ref(false)
+
 const handleScroll = () => {
   showGoToTop.value = window.scrollY > 300
 }
+
 const scrollToTop = () => {
   window.scrollTo({
     top: 0,
-    behavior: 'smooth'
+    behavior: 'smooth',
   })
 }
+
 onMounted(() => {
   window.addEventListener('scroll', handleScroll)
 })
+
 onUnmounted(() => {
   window.removeEventListener('scroll', handleScroll)
 })
-
-// Removed logout function
 </script>
 
 <template>
@@ -84,6 +85,9 @@ onUnmounted(() => {
   <div>
     <!-- Header-->
     <header class="relative overflow-hidden bg-gradient-to-r from-[#19B917] via-green-600 to-emerald-600 shadow-2xl">
+      <div class="absolute top-4 right-4 sm:top-6 sm:right-6">
+        <ProfileMenu />
+      </div>
       <div class="container mx-auto px-4 py-12 relative">
         <div class="text-center">
           <h1 class="text-5xl md:text-7xl font-bold text-white mb-4 tracking-tight animate-fade-in-up">
@@ -154,4 +158,3 @@ onUnmounted(() => {
     </footer>
   </div>
 </template>
-

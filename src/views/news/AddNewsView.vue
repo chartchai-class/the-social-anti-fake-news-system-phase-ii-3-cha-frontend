@@ -2,6 +2,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
+import { useField, useForm } from 'vee-validate'
+import * as yup from 'yup'
 import apiClient from '@/services/AxiosClient'
 import NewsService, { type CreateNewsPayload } from '@/services/NewsService'
 import { useAuthStore } from '@/stores/auth'
@@ -11,37 +13,64 @@ const router = useRouter()
 const authStore = useAuthStore()
 const messageStore = useMessageStore()
 
-const topic = ref('')
-const shortDetail = ref('')
-const fullDetail = ref('')
-const imageUrl = ref('')
-const status = ref<'FAKE' | 'NOT_FAKE' | 'UNDECIDED'>('UNDECIDED')
-const isSubmitting = ref(false)
+const validationSchema = yup.object({
+  topic: yup.string().trim().required('Topic is required'),
+  shortDetail: yup.string().trim().required('Short detail is required'),
+  fullDetail: yup.string().trim().required('Full detail is required'),
+  imageUrl: yup
+    .string()
+    .trim()
+    .test('valid-url', 'Please provide a valid URL', (value: string | undefined) => {
+      if (!value) {
+        return true
+      }
+      try {
+        // Using URL constructor ensures consistent URL validation across browsers.
+        new URL(value)
+        return true
+      } catch {
+        return false
+      }
+    })
+    .optional(),
+  status: yup
+    .mixed<'FAKE' | 'NOT_FAKE' | 'UNDECIDED'>()
+    .oneOf(['FAKE', 'NOT_FAKE', 'UNDECIDED'])
+    .default('UNDECIDED'),
+})
+
+type AddNewsFormValues = yup.InferType<typeof validationSchema>
+
+const { handleSubmit, isSubmitting, resetForm: resetVeeForm, setFieldValue } = useForm<AddNewsFormValues>({
+  validationSchema,
+  initialValues: {
+    topic: '',
+    shortDetail: '',
+    fullDetail: '',
+    imageUrl: '',
+    status: 'UNDECIDED' as const,
+  },
+})
+
+const { value: topic, errorMessage: topicError } = useField<string>('topic')
+const { value: shortDetail, errorMessage: shortDetailError } = useField<string>('shortDetail')
+const { value: fullDetail, errorMessage: fullDetailError } = useField<string>('fullDetail')
+const { value: imageUrl, errorMessage: imageUrlError } = useField<string>('imageUrl')
+
 const formError = ref<string | null>(null)
 const isUploadingImage = ref(false)
 const uploadMessage = ref<string | null>(null)
 const uploadMessageType = ref<'success' | 'error' | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
-const hasImage = computed(() => cleanedImageUrl.value.length > 0)
 
 const hasAuthoringAccess = computed(() => {
   const roles = authStore.user?.roles ?? []
   return roles.includes('MEMBER') || roles.includes('ADMIN')
 })
 
-const cleanedImageUrl = computed(() => imageUrl.value.trim())
-
-const isImageUrlValid = computed(() => {
-  if (!cleanedImageUrl.value) return true
-  try {
-    new URL(cleanedImageUrl.value)
-    return true
-  } catch {
-    return false
-  }
-})
-
-const imagePreviewUrl = computed(() => (isImageUrlValid.value ? cleanedImageUrl.value : ''))
+const cleanedImageUrl = computed(() => imageUrl.value?.trim() ?? '')
+const hasImage = computed(() => cleanedImageUrl.value.length > 0)
+const imagePreviewUrl = computed(() => (!imageUrlError.value ? cleanedImageUrl.value : ''))
 
 const canSubmit = computed(() => {
   return (
@@ -49,25 +78,11 @@ const canSubmit = computed(() => {
     topic.value.trim().length > 0 &&
     shortDetail.value.trim().length > 0 &&
     fullDetail.value.trim().length > 0 &&
-    isImageUrlValid.value &&
+    !imageUrlError.value &&
     !isSubmitting.value &&
     !isUploadingImage.value
   )
 })
-
-const resetForm = () => {
-  topic.value = ''
-  shortDetail.value = ''
-  fullDetail.value = ''
-  imageUrl.value = ''
-  status.value = 'UNDECIDED'
-  formError.value = null
-  uploadMessage.value = null
-  uploadMessageType.value = null
-  if (fileInput.value) {
-    fileInput.value.value = ''
-  }
-}
 
 const ensureAuthenticated = () => {
   if (!authStore.user) {
@@ -110,7 +125,7 @@ const uploadImageToBackend = async (file: File): Promise<string> => {
 }
 
 const clearImage = () => {
-  imageUrl.value = ''
+  setFieldValue('imageUrl', '')
   uploadMessage.value = null
   uploadMessageType.value = null
   if (fileInput.value) {
@@ -118,63 +133,79 @@ const clearImage = () => {
   }
 }
 
-const submitForm = async () => {
+const resetForm = () => {
+  resetVeeForm({
+    values: {
+      topic: '',
+      shortDetail: '',
+      fullDetail: '',
+      imageUrl: '',
+      status: 'UNDECIDED',
+    },
+  })
   formError.value = null
-  if (!ensureAuthenticated()) {
-    formError.value = 'Only members and admins can add a news article.'
-    return
+  uploadMessage.value = null
+  uploadMessageType.value = null
+  if (fileInput.value) {
+    fileInput.value.value = ''
   }
+}
 
-  if (!canSubmit.value) {
-    formError.value = 'Please complete all required fields before submitting.'
-    return
-  }
+const submitForm = handleSubmit(
+  async (values: AddNewsFormValues) => {
+    formError.value = null
 
-  const payload: CreateNewsPayload = {
-    topic: topic.value.trim(),
-    shortDetail: shortDetail.value.trim(),
-    fullDetail: fullDetail.value.trim(),
-    status: status.value,
-  }
-
-  if (cleanedImageUrl.value) {
-    payload.imageNews = cleanedImageUrl.value
-  }
-
-  isSubmitting.value = true
-
-  try {
-    const response = await NewsService.createNews(payload)
-    const createdNews = response.data
-    messageStore.updateMessages('News created successfully!')
-    setTimeout(() => messageStore.resetMessages(), 2000)
-
-    if (createdNews?.id) {
-      router.push({ name: 'news-detail-view', params: { id: createdNews.id } })
-    } else {
-      router.push({ name: 'home-view' })
+    if (!ensureAuthenticated()) {
+      formError.value = 'Only members and admins can add a news article.'
+      return
     }
-  } catch (error) {
-    console.error('Failed to create news:', error)
-    if (axios.isAxiosError(error)) {
-      const statusCode = error.response?.status
-      if (statusCode === 401) {
-        formError.value = 'Session expired. Please log in again.'
-        ensureAuthenticated()
-      } else if (statusCode === 403) {
-        formError.value = 'You do not have permission to add news.'
+
+    const payload: CreateNewsPayload = {
+      topic: values.topic,
+      shortDetail: values.shortDetail,
+      fullDetail: values.fullDetail,
+      status: values.status,
+    }
+
+    const imageUrlValue = values.imageUrl?.trim()
+    if (imageUrlValue) {
+      payload.imageNews = imageUrlValue
+    }
+
+    try {
+      const response = await NewsService.createNews(payload)
+      const createdNews = response.data
+      messageStore.updateMessages('News created successfully!')
+      setTimeout(() => messageStore.resetMessages(), 2000)
+
+      if (createdNews?.id) {
+        router.push({ name: 'news-detail-view', params: { id: createdNews.id } })
+      } else {
+        router.push({ name: 'home-view' })
+      }
+    } catch (error) {
+      console.error('Failed to create news:', error)
+      if (axios.isAxiosError(error)) {
+        const statusCode = error.response?.status
+        if (statusCode === 401) {
+          formError.value = 'Session expired. Please log in again.'
+          ensureAuthenticated()
+        } else if (statusCode === 403) {
+          formError.value = 'You do not have permission to add news.'
+        } else {
+          formError.value =
+            'Could not create the news article right now. Please check your inputs and try again.'
+        }
       } else {
         formError.value =
           'Could not create the news article right now. Please check your inputs and try again.'
       }
-    } else {
-      formError.value =
-        'Could not create the news article right now. Please check your inputs and try again.'
     }
-  } finally {
-    isSubmitting.value = false
-  }
-}
+  },
+  () => {
+    formError.value = 'Please fix the validation errors before submitting.'
+  },
+)
 
 const onImageFileSelected = async (event: Event) => {
   const input = event.target as HTMLInputElement
@@ -197,7 +228,7 @@ const onImageFileSelected = async (event: Event) => {
 
   try {
     const uploadedUrl = await uploadImageToBackend(file)
-    imageUrl.value = uploadedUrl
+    setFieldValue('imageUrl', uploadedUrl)
     uploadMessage.value = 'Image uploaded successfully.'
     uploadMessageType.value = 'success'
   } catch (error) {
@@ -259,6 +290,9 @@ onMounted(() => {
                 placeholder="Enter the news Topic..."
                 class="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
               />
+              <p v-if="topicError" class="mt-2 text-sm text-red-600">
+                {{ topicError }}
+              </p>
             </div>
 
             <!-- Summary -->
@@ -272,6 +306,9 @@ onMounted(() => {
                 placeholder="Provide a short Detail of the news..."
                 class="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
               ></textarea>
+              <p v-if="shortDetailError" class="mt-2 text-sm text-red-600">
+                {{ shortDetailError }}
+              </p>
             </div>
 
             <!-- Full Details -->
@@ -285,6 +322,9 @@ onMounted(() => {
                 placeholder="Write the full story here..."
                 class="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
               ></textarea>
+              <p v-if="fullDetailError" class="mt-2 text-sm text-red-600">
+                {{ fullDetailError }}
+              </p>
             </div>
           </div>
 
@@ -333,8 +373,8 @@ onMounted(() => {
                   placeholder="https://example.com/image.jpg"
                   class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
                 />
-                <p v-if="!isImageUrlValid" class="text-xs text-red-600">
-                  Please provide a valid URL
+                <p v-if="imageUrlError" class="text-xs text-red-600">
+                  {{ imageUrlError }}
                 </p>
               </div>
 

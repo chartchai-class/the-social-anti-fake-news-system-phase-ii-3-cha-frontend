@@ -50,6 +50,8 @@ const filteredNewsCount = computed(() => {
       return "Fake News";
     case "NOT_FAKE":
       return "Not Fake News";
+    case "UNDECIDED":
+      return "Undecided News";
     default:
       return "All News";
   }
@@ -167,6 +169,7 @@ onMounted(() => {
                 <option value="all" class="text-gray-700 bg-white">All News</option>
                 <option value="FAKE" class="text-gray-700 bg-white">Fake News </option>
                 <option value="NOT_FAKE" class="text-gray-700 bg-white">Not-Fake News </option>
+                <option value="UNDECIDED" class="text-gray-700 bg-white">Undecided News</option>
               </select>
               <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
                 <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">

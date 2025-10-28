@@ -14,6 +14,7 @@ import { useNewsStore } from '@/stores/new'
 import ProfileView from '@/views/ProfileView.vue';
 import ManageMemberView from '@/views/ManageMemberView.vue';
 import AddNewsView from '@/views/news/AddNewsView.vue'
+import DeletedNewsView from '@/views/news/DeletedNewsView.vue'
 
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),
@@ -27,16 +28,30 @@ const router = createRouter({
       path: '/add-news',
       name: 'add-news-view',
       component: AddNewsView
+      //  should add meta fields here for security
+      // meta: { requiresAuth: true } 
     },
     {
       path: '/manage-members',
       name: 'manage-member-view',
       component: ManageMemberView,
+      //  should add meta fields here for security
+      // meta: { requiresAuth: true, requiresAdmin: true }
+    },
+    {
+      path: '/deleted-news',
+      name: 'deleted-news-view',
+      component: DeletedNewsView,
+      meta: {
+        requiresAuth: true,
+        requiresAdmin: true 
+      }
     },
     {
       path: '/profile',
       name: 'profile-view',
       component: ProfileView,
+      // meta: { requiresAuth: true }
     },
     {
       path: '/login',
@@ -56,7 +71,6 @@ const router = createRouter({
       beforeEnter: (to) => {
         const id = parseInt(to.params.id as string)
         const newsStore = useNewsStore()
-        // This will now call the mock API from NewsService.ts
         return NewsService.getNew(id)
           .then(response => {
             newsStore.setNews(response.data)

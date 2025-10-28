@@ -45,12 +45,13 @@ const scrollToTop = () => {
 };
 
 const filteredNewsCount = computed(() => {
-  if (filter.value === "FAKE" || filter.value === "fake news") {
-    return "Fake News";
-  } else if (filter.value === "NOT_FAKE" || filter.value === "real news") {
-    return "Not-Fake News";
-  } else {
-    return "All News";
+  switch (filter.value) {
+    case "FAKE":
+      return "Fake News";
+    case "NOT_FAKE":
+      return "Not Fake News";
+    default:
+      return "All News";
   }
 });
 
@@ -272,15 +273,5 @@ onMounted(() => {
       </div>
     </div>
 
-    <RouterLink
-      v-if="canCreateNews"
-      to="/add-news"
-      class="fixed bottom-6 right-6 z-50 inline-flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-r from-emerald-400 via-green-500 to-emerald-600 text-white shadow-lg shadow-emerald-500/40 transition-all duration-300 hover:scale-105 hover:from-emerald-500 hover:via-emerald-600 hover:to-emerald-700 hover:shadow-2xl focus:outline-none focus:ring-4 focus:ring-emerald-200"
-    >
-      <span class="sr-only">Add News</span>
-      <svg class="h-8 w-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m7-7H5" />
-      </svg>
-    </RouterLink>
   </div>
 </template>

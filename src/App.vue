@@ -2,12 +2,50 @@
 import { RouterLink, RouterView } from 'vue-router'
 import { useMessageStore } from '@/stores/message';
 import { storeToRefs } from 'pinia'
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { SpeedInsights } from "@vercel/speed-insights/vue"
-// Removed auth store imports
+import { useAuthStore } from '@/stores/auth'
 
 const messageStore = useMessageStore()
 const { messages } = storeToRefs(messageStore)
+const authStore = useAuthStore()
+
+const fallbackAvatar =
+  'https://images.unsplash.com/photo-1543852786-1cf6624b9987?auto=format&fit=crop&w=200&q=80'
+
+const headerAvatar = computed(() => authStore.user?.profileImageUrl || fallbackAvatar)
+const headerName = computed(() => {
+  if (!authStore.user) {
+    return ''
+  }
+  const fullName = `${authStore.user.firstname ?? ''} ${authStore.user.lastname ?? ''}`.trim()
+  return fullName || authStore.user.email
+})
+const headerAlt = computed(() =>
+  headerName.value ? `${headerName.value} avatar` : 'Profile avatar'
+)
+const headerDestination = computed(() => ({ name: 'profile-view' }))
+
+const hydrateAuthFromStorage = () => {
+  if (authStore.token && authStore.user) {
+    return
+  }
+
+  const storedToken = localStorage.getItem('access_token')
+  const storedUserRaw = localStorage.getItem('user')
+
+  if (!storedToken || !storedUserRaw) {
+    return
+  }
+
+  try {
+    const storedUser = JSON.parse(storedUserRaw)
+    authStore.reload(storedToken, storedUser)
+  } catch (error) {
+    console.error('Failed to parse stored user payload', error)
+    localStorage.removeItem('user')
+  }
+}
 
 // Go to top functionality
 const showGoToTop = ref(false)
@@ -21,6 +59,7 @@ const scrollToTop = () => {
   })
 }
 onMounted(() => {
+  hydrateAuthFromStorage()
   window.addEventListener('scroll', handleScroll)
 })
 onUnmounted(() => {
@@ -84,6 +123,20 @@ onUnmounted(() => {
   <div>
     <!-- Header-->
     <header class="relative overflow-hidden bg-gradient-to-r from-[#19B917] via-green-600 to-emerald-600 shadow-2xl">
+      <div class="absolute top-4 right-4 sm:top-6 sm:right-6">
+        <RouterLink
+          :to="headerDestination"
+          title="View profile"
+          aria-label="Profile shortcut"
+          class="group block cursor-pointer"
+        >
+          <div
+            class="w-12 h-12 sm:w-16 sm:h-16 rounded-full border-[6px] border-white shadow-xl overflow-hidden bg-white flex items-center justify-center transition-transform duration-200 group-hover:scale-105"
+          >
+            <img :src="headerAvatar" :alt="headerAlt" class="w-full h-full object-cover" />
+          </div>
+        </RouterLink>
+      </div>
       <div class="container mx-auto px-4 py-12 relative">
         <div class="text-center">
           <h1 class="text-5xl md:text-7xl font-bold text-white mb-4 tracking-tight animate-fade-in-up">
@@ -154,4 +207,3 @@ onUnmounted(() => {
     </footer>
   </div>
 </template>
-

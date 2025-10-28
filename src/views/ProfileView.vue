@@ -99,22 +99,15 @@ onMounted(() => {
 
   <!-- Button -->
   <div class="flex items-center">
-    <RouterLink
-      v-if="authStore.token"
-      to="/edit-profile"
-      class="px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-600 hover:to-green-600 text-white font-semibold rounded-full shadow transition-transform hover:scale-105"
-    >
-      ✏️ Edit Profile
-    </RouterLink>
+  <RouterLink
+    v-if="!authStore.token"
+    to="/login"
+    class="px-6 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold rounded-full shadow-sm transition-transform hover:scale-105"
+  >
+    🔑 Sign in
+  </RouterLink>
+</div>
 
-    <RouterLink
-      v-else
-      to="/login"
-      class="px-6 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold rounded-full shadow-sm transition-transform hover:scale-105"
-    >
-      🔑 Sign in
-    </RouterLink>
-  </div>
 </header>
 
 

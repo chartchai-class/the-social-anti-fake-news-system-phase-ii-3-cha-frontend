@@ -7,6 +7,44 @@ const props = defineProps<{
   news: New
 }>();
 
+// Helper to normalize status values coming from the backend
+const statusInfo = computed(() => {
+  const rawStatus = (props.news.status ?? 'UNDECIDED').toString().toUpperCase()
+
+  switch (rawStatus) {
+    case 'FAKE':
+      return {
+        status: 'FAKE',
+        label: 'Fake News',
+        badge: 'bg-gradient-to-r from-red-500 to-red-600 text-white',
+        border: 'border-red-200',
+        glow: 'shadow-red-100',
+        icon: '❌',
+        bar: 'bg-gradient-to-r from-red-400 to-red-600',
+      }
+    case 'NOT_FAKE':
+      return {
+        status: 'NOT_FAKE',
+        label: 'Not Fake News',
+        badge: 'bg-gradient-to-r from-green-500 to-green-600 text-white',
+        border: 'border-green-200',
+        glow: 'shadow-green-100',
+        icon: '✅',
+        bar: 'bg-gradient-to-r from-green-400 to-green-600',
+      }
+    default:
+      return {
+        status: 'UNDECIDED',
+        label: 'Undecided',
+        badge: 'bg-gradient-to-r from-yellow-400 to-amber-500 text-white',
+        border: 'border-yellow-200',
+        glow: 'shadow-yellow-100',
+        icon: '⚖️',
+        bar: 'bg-gradient-to-r from-yellow-400 to-amber-500',
+      }
+  }
+})
+
 // Logic for truncating the short detail based on your requirement
 const truncatedDetail = computed(() => {
   const wordLimit = 150;
@@ -16,27 +54,7 @@ const truncatedDetail = computed(() => {
   return props.news.shortDetail;
 });
 
-// Enhanced styling for the news status badge
-const newsTypeClass = computed(() => {
-  if (props.news.status.toLowerCase() === 'fake news') {
-    return {
-      badge: 'bg-gradient-to-r from-red-500 to-red-600 text-white',
-      border: 'border-red-200',
-      glow: 'shadow-red-100',
-      icon: '❌'
-    };
-  } else {
-    return {
-      badge: 'bg-gradient-to-r from-green-500 to-green-600 text-white',
-      border: 'border-green-200', 
-      glow: 'shadow-green-100',
-      icon: '✅'
-    };
-  }
-});
-
-// Determine if content is fake news for styling
-const isFakeNews = computed(() => props.news.status.toLowerCase() === 'fake news');
+const isFakeNews = computed(() => statusInfo.value.status === 'FAKE');
 </script>
 
 <template>
@@ -46,7 +64,7 @@ const isFakeNews = computed(() => props.news.status.toLowerCase() === 'fake news
       <!-- Status Indicator Bar -->
       <div :class="[
         'absolute top-0 left-0 right-0 h-1 transition-all duration-300',
-        isFakeNews ? 'bg-gradient-to-r from-red-400 to-red-600' : 'bg-gradient-to-r from-green-400 to-green-600'
+        statusInfo.bar
       ]"></div>
 
       <div class="p-6">
@@ -67,11 +85,11 @@ const isFakeNews = computed(() => props.news.status.toLowerCase() === 'fake news
                 <!-- Status Badge -->
                 <div class="flex items-center gap-3">
                   <span :class="[
-                    newsTypeClass.badge,
+                    statusInfo.badge,
                     'inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold shadow-lg'
                   ]">
-                    <span class="text-base">{{ newsTypeClass.icon }}</span>
-                    {{ news.status }}
+                    <span class="text-base">{{ statusInfo.icon }}</span>
+                    {{ statusInfo.label }}
                   </span>
                 </div>
               </div>
@@ -104,7 +122,7 @@ const isFakeNews = computed(() => props.news.status.toLowerCase() === 'fake news
             <div class="absolute top-3 right-3">
               <div :class="[
                 'w-3 h-3 rounded-full shadow-lg',
-                isFakeNews ? 'bg-red-500' : 'bg-green-500'
+                isFakeNews ? 'bg-red-500' : statusInfo.status === 'NOT_FAKE' ? 'bg-green-500' : 'bg-yellow-500'
               ]"></div>
             </div>
           </div>
@@ -114,7 +132,7 @@ const isFakeNews = computed(() => props.news.status.toLowerCase() === 'fake news
       <!-- Hover Effect Border Glow -->
       <div :class="[
         'absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none',
-        isFakeNews ? 'shadow-2xl shadow-red-100' : 'shadow-2xl shadow-green-100'
+        isFakeNews ? 'shadow-2xl shadow-red-100' : statusInfo.status === 'NOT_FAKE' ? 'shadow-2xl shadow-green-100' : 'shadow-2xl shadow-yellow-100'
       ]"></div>
 
       <!-- Read More Indicator -->

@@ -5,6 +5,7 @@ import type { New } from '@/types';
 import NProgress from 'nprogress';
 import { useRouter, useRoute } from 'vue-router';
 import newsService from '@/services/NewsService';
+import BaseInput from '@/components/BaseInput.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -13,8 +14,11 @@ const newsList = ref<New[]>([]);
 const page = ref(1);
 const limit = ref<number>(4);
 const filter = ref('all');
+const keyword = ref('');
 const isLoading = ref(false);
 const animationKey = ref(0);
+
+const totalItems = ref(0);
 
 const startLoading = () => {
   isLoading.value = true;
@@ -34,85 +38,76 @@ const scrollToTop = () => {
 };
 
 const filteredNewsCount = computed(() => {
-  if (filter.value === "FAKE") {
+  if (filter.value === "FAKE" || filter.value === "fake news") {
     return "Fake News";
-  } else if (filter.value === "NOT_FAKE") {
+  } else if (filter.value === "NOT_FAKE" || filter.value === "real news") {
     return "Not-Fake News";
   } else {
     return "All News";
   }
 });
 
-const totalItems = ref(0);
 
 const totalPages = computed(() => {
   const currentLimit = limit.value === null ? 4 : Number(limit.value);
   return Math.ceil(totalItems.value / currentLimit);
 });
+
 const paginatedNews = computed(() => newsList.value);
 
 
 // Function to fetch news data from the API.
-const fetchNews = async () => {
-  try {
-    startLoading();
-    const response = await newsService.getNews(
-      limit.value ?? 4,
-      page.value,
-      filter.value,
-      null
-    );
+const fetchNews = async ({ pushRoute = true } = {}) => {
+  
+  startLoading()
 
-    newsList.value = response.data;
-    totalItems.value = Number(response.headers['x-total-count']);
-  } catch (err) {
-    console.error('Error fetching news:', err);
-  } finally {
-    stopLoading();
+  if (pushRoute) {
+    router.replace({
+      query: {
+      page: page.value,
+      limit: limit.value,
+      keyword: keyword.value || undefined,
+      status: filter.value,
+      },
+    });
   }
-};
+
+  const res = await newsService.getNews(
+    limit.value,
+    page.value,
+    filter.value,
+    keyword.value || undefined
+  );
+
+  newsList.value = res.data;
+  totalItems.value = Number(res.headers['x-total-count']);
+  stopLoading()
+}
+
+let keywordDebounceTimer: number | undefined
+
+watch(keyword, () => {
+  page.value = 1
+  if (keywordDebounceTimer) clearTimeout(keywordDebounceTimer)
+  keywordDebounceTimer = window.setTimeout(() => {
+    fetchNews({ pushRoute: true })
+    keywordDebounceTimer = undefined
+  }, 500)
+})
 
 // Watchers to trigger loading and scroll on changes.
-watch([filter, page, limit], async () => {
-  await fetchNews();
-  scrollToTop();
+watch([filter, page, limit], () => {
+  fetchNews({ pushRoute: true });
 });
-
-watch(limit, (newLimit) => {
-  startLoading();
-  page.value = 1;
-  router.replace({
-    query: {
-      ...route.query,
-      page: String(page.value),
-      limit: String(newLimit),
-    },
-  });
-  scrollToTop();
-  animationKey.value++;
-  setTimeout(() => { stopLoading(); }, 300);
-});
-
-watch(page, (newPage) => {
-  startLoading();
-  router.replace({
-    query: {
-      ...route.query,
-      page: String(newPage),
-      limit: String(limit.value ?? 4),
-    },
-  });
-  scrollToTop();
-  setTimeout(() => { stopLoading(); }, 300);
-});
-
 
 // Fetch news data when the component is first mounted.
 onMounted(() => {
-  const query = route.query;
-  if (query.page) page.value = Number(query.page);
-  if (query.limit) limit.value = Number(query.limit);
-  fetchNews();
+  const q = route.query;
+  if (q.page) page.value = Number(q.page);
+  if (q.limit) limit.value = Number(q.limit);
+  if (q.keyword) keyword.value = String(q.keyword);
+  if (q.status) filter.value = String(q.status);
+  fetchNews({ pushRoute: false });
 });
 
 </script>
@@ -125,6 +120,15 @@ onMounted(() => {
     <!-- Loading spinner in the top right corner, visible only when `isLoading` is true. -->
 
     <div class="container mx-auto px-4 py-8 max-w-6xl">
+
+      <div>
+        <BaseInput
+          v-model="keyword"
+          label="Search News"
+          placeholder="Search news..."
+
+        />
+      </div>
 
       <div class="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 mb-8">
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -143,8 +147,8 @@ onMounted(() => {
               <select v-model="filter"
                 class="w-full sm:w-44 appearance-none bg-green-500 border-2 rounded-[50px] px-4 py-3 pr-8 text-white font-medium shadow-sm hover:border-[#19B917] focus:border-[#19B917] focus:ring-4 focus:ring-green-100 focus:outline-none transition-all duration-200">
                 <option value="all" class="text-gray-700 bg-white">All News</option>
-                <option value="fake news" class="text-gray-700 bg-white">Fake News </option>
-                <option value="real news" class="text-gray-700 bg-white">Not-Fake News </option>
+                <option value="FAKE" class="text-gray-700 bg-white">Fake News </option>
+                <option value="NOT_FAKE" class="text-gray-700 bg-white">Not-Fake News </option>
               </select>
               <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
                 <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">

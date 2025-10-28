@@ -3,6 +3,8 @@ import { ref, computed, watch, onMounted } from 'vue';
 import type { User } from '@/types'; 
 import UserService from '@/services/UserService'; 
 import { useMessageStore } from '@/stores/message'; 
+import { useRouter } from 'vue-router';
+import BaseInput from '@/components/BaseInput.vue'; 
 
 const searchTerm = ref('');
 const roleFilter = ref('ALL'); 
@@ -11,22 +13,32 @@ const currentPage = ref(1);
 const pageSize = ref(4); 
 const users = ref<User[]>([]); 
 const messageStore = useMessageStore();
+const router = useRouter(); 
 
 function fetchUsers() {
-  UserService.getUsers(0, 1000, '') 
+  const page = currentPage.value - 1;
+  const size = pageSize.value;
+  
+  UserService.getUsers(page, size, searchTerm.value)
     .then(response => {
       users.value = response.data;
+      totalUsers.value = parseInt(response.headers['x-total-count'] || '0');
     })
     .catch(error => {
       console.error("Error fetching users:", error);
-      messageStore.updateMessages('Could not fetch user list. Are you an Admin?');
-      setTimeout(() => messageStore.resetMessages(), 4000);
+      if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+        router.push({ name: 'not-found' });
+      } else {
+        messageStore.updateMessages('Could not fetch user list from the server.');
+        setTimeout(() => messageStore.resetMessages(), 4000);
+      }
     });
 }
 
 onMounted(() => {
   fetchUsers();
 });
+
 function getUserRole(user: User): 'ADMIN' | 'MEMBER' | 'READER' {
   if (user.roles.includes('ADMIN')) {
     return 'ADMIN';
@@ -39,25 +51,37 @@ function getUserRole(user: User): 'ADMIN' | 'MEMBER' | 'READER' {
 function handleRoleChange(user: User, event: Event) {
   const selectElement = event.target as HTMLSelectElement;
   const newRole = selectElement.value as 'MEMBER' | 'READER';
-  
+  const originalRole = getUserRole(user);
+
   if (newRole === 'MEMBER') {
     UserService.upgradeUserToMember(user.id)
       .then(response => {
         const index = users.value.findIndex(u => u.id === user.id);
-        if (index !== -1) {
-          users.value[index] = response.data;
-        }
+        if (index !== -1) users.value[index] = response.data;
+        
         messageStore.updateMessages(`Upgraded ${user.firstname} to MEMBER`);
         setTimeout(() => messageStore.resetMessages(), 3000);
       })
       .catch(error => {
         console.error("Error upgrading user:", error);
         messageStore.updateMessages('An error occurred while upgrading the user.');
-        selectElement.value = getUserRole(user);
+        selectElement.value = originalRole; 
+      });
+  } else if (newRole === 'READER') {
+    UserService.downgradeUserToReader(user.id)
+      .then(response => {
+        const index = users.value.findIndex(u => u.id === user.id);
+        if (index !== -1) users.value[index] = response.data;
+
+        messageStore.updateMessages(`Downgraded ${user.firstname} to READER`);
+        setTimeout(() => messageStore.resetMessages(), 3000);
+      })
+      .catch(error => {
+        console.error("Error downgrading user:", error);
+        messageStore.updateMessages('An error occurred while downgrading the user.');
+        selectElement.value = originalRole; 
       });
   }
-  // Note: Downgrading (MEMBER to READER) is not implemented
-  // and would require a separate backend endpoint.
 }
 
 function toggleSort(column: 'name' | 'email') {
@@ -69,15 +93,16 @@ function toggleSort(column: 'name' | 'email') {
 }
 const searchedUsers = computed(() => {
   if (!searchTerm.value) {
-    return users.value;
+    return users.value; 
   }
   const lowerSearch = searchTerm.value.toLowerCase();
-  return users.value.filter(user =>
+  return users.value.filter(user => 
     user.firstname.toLowerCase().includes(lowerSearch) ||
     user.lastname.toLowerCase().includes(lowerSearch) ||
     user.email.toLowerCase().includes(lowerSearch)
   );
 });
+
 const roleFilteredUsers = computed(() => {
   if (roleFilter.value === 'ALL') {
     return searchedUsers.value;
@@ -86,6 +111,7 @@ const roleFilteredUsers = computed(() => {
     getUserRole(user) === roleFilter.value
   );
 });
+
 const sortedUsers = computed(() => {
   const usersToSort = [...roleFilteredUsers.value];
   const [key, direction] = sortKey.value.split('-') as ['id' | 'name' | 'email', 'asc' | 'desc'];
@@ -106,7 +132,6 @@ const sortedUsers = computed(() => {
     return 0;
   });
 });
-
 const totalPages = computed(() => {
   if (!sortedUsers.value) return 1;
   return Math.ceil(sortedUsers.value.length / pageSize.value);
@@ -118,12 +143,19 @@ const paginatedUsers = computed(() => {
   const end = start + pageSize.value;
   return sortedUsers.value.slice(start, end);
 });
-watch([searchTerm, pageSize, roleFilter, sortKey], () => {
+watch([pageSize, roleFilter, sortKey], () => {
   currentPage.value = 1;
 });
+
+watch(searchTerm, () => {
+    currentPage.value = 1;
+    fetchUsers();
+});
+
 const scrollToTop = () => {
   window.scrollTo({ top: 200, behavior: 'smooth' });
 }
+
 function goToPage(page: number) {
   if (page >= 1 && page <= totalPages.value) {
     currentPage.value = page;
@@ -137,34 +169,27 @@ function nextPage() {
   goToPage(currentPage.value + 1);
 }
 </script>
+
 <template>
   <div class="min-h-screen bg-gray-100 p-8">
     <div class="pt-8 pb-4 text-center mb-4">
       <h1 class="text-7xl font-bold text-black">Manage Member</h1>
     </div>
 
-    <div class="max-w-8xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
+    <div class="max-w-5xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
       
-      <!-- Filter Bar -->
       <div class="p-6 border-b border-gray-200">
         <div class="flex flex-col md:flex-row gap-4">
           
-          <!-- Search Bar -->
           <div class="relative flex-1">
-            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-              </svg>
-            </div>
-            <input 
-              type="text" 
+            <BaseInput 
               v-model="searchTerm"
               placeholder="Search by name or email..."
-              class="w-full pl-10 pr-4 py-3 rounded-xl border-2 border-gray-300 focus:ring-green-500 focus:border-green-500 transition bg-[#78788029]"
+              label="Search by name or email..."
+              class="w-full bg-[#78788029] border-gray-300"
             />
           </div>
 
-          <!-- Role Filter Dropdown -->
           <div class="w-full md:w-auto">
             <select 
               id="role-filter" 
@@ -178,7 +203,6 @@ function nextPage() {
             </select>
           </div>
 
-          <!-- Sort By ID Dropdown -->
           <div class="w-full md:w-auto">
             <select 
               id="sort-key" 
@@ -190,7 +214,6 @@ function nextPage() {
             </select>
           </div>
 
-          <!-- Page Size Dropdown -->
           <div class="w-full md:w-auto">
             <select 
               id="page-size" 
@@ -205,13 +228,10 @@ function nextPage() {
         </div>
       </div>
 
-      <!-- User Table -->
       <div class="overflow-x-auto">
         <table class="w-full text-left table-auto">
-          <!-- Table Header -->
           <thead class="bg-gray-50 border-b border-gray-200">
             <tr>
-              <!-- Clickable Name Header -->
               <th 
                 class="px-6 py-4 text-xl font-semibold text-gray-600 uppercase tracking-wider w-2/5 cursor-pointer hover:bg-gray-100 transition"
                 @click="toggleSort('name')"
@@ -225,7 +245,6 @@ function nextPage() {
                 </div>
               </th>
               
-              <!-- Clickable Email Header -->
               <th 
                 class="px-6 py-4 text-xl font-semibold text-gray-600 uppercase tracking-wider w-2/5 cursor-pointer hover:bg-gray-100 transition"
                 @click="toggleSort('email')"
@@ -245,15 +264,12 @@ function nextPage() {
             </tr>
           </thead>
 
-          <!-- Table Body -->
           <tbody class="divide-y divide-gray-200">
-            <!-- No results message -->
             <tr v-if="!sortedUsers || sortedUsers.length === 0">
               <td colspan="3" class="text-center py-12 text-gray-500 text-lg">
                 No members found matching your search.
               </td>
             </tr>
-            <!-- User rows -->
             <tr v-for="user in paginatedUsers" :key="user.id" class="hover:bg-gray-50 transition-colors">
               <td class="px-6 py-4 whitespace-nowrap">
                 <div class="flex items-center">
@@ -269,7 +285,7 @@ function nextPage() {
               <td class="px-6 py-4 whitespace-nowrap">
                 <div class="text-xl text-gray-900">{{ user.email }}</div>
               </td>
-              <td class="px-6 py-4 whitespace-nowrap">
+              <td class_A="px-6 py-4 whitespace-nowrap">
                 
                 <select
                   class="rounded-lg border-2 shadow-sm font-medium transition-all text-xl
@@ -297,7 +313,6 @@ function nextPage() {
         </table>
       </div>
 
-      <!-- Pagination Controls -->
       <div class="p-6 border-t border-gray-200">
         <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
           
@@ -312,7 +327,6 @@ function nextPage() {
           </div>
 
           <div v-if="totalPages > 1" class="flex items-center gap-2">
-            <!-- Previous Button -->
             <button
               @click="prevPage"
               :disabled="currentPage === 1"
@@ -324,7 +338,6 @@ function nextPage() {
               <span class="hidden sm:inline">Previous</span>
             </button>
             
-            <!-- Page Numbers -->
             <div class="flex gap-1">
               <template v-for="p in totalPages" :key="p">
                 <button
@@ -344,8 +357,6 @@ function nextPage() {
                 </span>
               </template>
             </div>
-
-            <!-- Next Button -->
             <button
               @click="nextPage"
               :disabled="currentPage === totalPages"

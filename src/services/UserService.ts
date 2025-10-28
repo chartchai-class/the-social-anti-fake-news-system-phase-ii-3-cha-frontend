@@ -14,7 +14,11 @@ export default {
   },
 
   upgradeUserToMember(userId: number): Promise<AxiosResponse<User>> {
-    return apiClient.put(`/api/v1/users/${userId}/upgrade`)
+    return apiClient.put(`/api/v1/users/${userId}/upgrade`);
+  },
+
+  downgradeUserToReader(userId: number): Promise<AxiosResponse<User>> {
+    return apiClient.put(`/api/v1/users/${userId}/downgrade`);
   },
 
   getCurrentUser(token: string): Promise<AxiosResponse<User>> {

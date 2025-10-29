@@ -96,13 +96,13 @@ onMounted(() => {
 <template>
   <div class="min-h-screen bg-gradient-to-br from-slate-50 via-white to-emerald-50">
   <header
-  class="w-full h-15 bg-white/90 backdrop-blur-md border-b border-slate-200 px-10 shadow-sm"
+  class="w-full h-20 flex items-center justify-between bg-white/90 backdrop-blur-md border-b border-slate-200 px-10 shadow-sm"
 >
   <!-- Title -->
   <h1
-    class="text-5xl font-semibold text-green-600 leading-none text-center mt-8"
+    class="text-[1.5rem] font-semibold text-slate-900 leading-none tracking-tight mt-1"
   >
-    My Profile Information
+    My Profile
   </h1>
 
   <!-- Button -->

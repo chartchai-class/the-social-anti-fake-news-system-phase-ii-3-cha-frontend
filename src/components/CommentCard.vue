@@ -8,6 +8,7 @@ const emit = defineEmits(['request-delete']);
 
 const authStore = useAuthStore();
 const menuOpen = ref(false);
+const selectedImage = ref<string | null>(null);
 
 const toggleMenu = (e: Event) => {
   e.stopPropagation();
@@ -32,12 +33,29 @@ const closeMenuOutside = (e: MouseEvent) => {
   }
 };
 
+const handleKeydown = (e: KeyboardEvent) => {
+  if (e.key === "Escape") {
+    menuOpen.value = false;
+    selectedImage.value = null;
+  }
+};
+
+const openImagePreview = (url: string) => {
+  selectedImage.value = url;
+};
+
+const closeImagePreview = () => {
+  selectedImage.value = null;
+};
+
 onMounted(() => {
   document.addEventListener("click", closeMenuOutside);
+  document.addEventListener("keydown", handleKeydown);
 });
 
 onBeforeUnmount(() => {
   document.removeEventListener("click", closeMenuOutside);
+  document.removeEventListener("keydown", handleKeydown);
 });
 </script>
 
@@ -152,13 +170,66 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- Images -->
-    <div v-if="comment?.imageUrl?.length" class="grid gap-3 mb-2">
-      <img
-        v-for="(img, i) in comment.imageUrl"
-        :key="i"
-        :src="img"
-        class="max-w-md w-full h-auto object-contain mx-auto rounded-lg border border-gray-200 bg-gray-100"
-      />
+    <div v-if="comment?.imageUrl?.length" class="mb-6">
+      <div
+        class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+      >
+        <button
+          v-for="(img, i) in comment.imageUrl"
+          :key="i"
+          type="button"
+          @click="openImagePreview(img)"
+          class="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+        >
+          <div class="aspect-square w-full overflow-hidden bg-gray-100">
+            <img
+              :src="img"
+              :alt="`Comment image ${i + 1}`"
+              class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+          </div>
+          <div class="pointer-events-none absolute inset-0 rounded-2xl border border-white/60 opacity-0 transition-opacity duration-200 group-hover:opacity-100"></div>
+        </button>
+      </div>
     </div>
+
+    <transition
+      enter-active-class="transition-opacity duration-150"
+      enter-from-class="opacity-0"
+      enter-to-class="opacity-100"
+      leave-active-class="transition-opacity duration-150"
+      leave-from-class="opacity-100"
+      leave-to-class="opacity-0"
+    >
+      <div
+        v-if="selectedImage"
+        class="fixed inset-0 z-40 flex items-center justify-center bg-black/70 px-6 py-12 backdrop-blur-sm"
+        @click.self="closeImagePreview"
+      >
+        <div class="relative w-full max-w-4xl">
+          <button
+            type="button"
+            class="absolute -top-12 right-0 rounded-full bg-white/90 p-2 text-gray-700 shadow-md transition hover:bg-white"
+            @click="closeImagePreview"
+            aria-label="Close image preview"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5">
+              <path
+                fill-rule="evenodd"
+                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                clip-rule="evenodd"
+              />
+            </svg>
+          </button>
+          <div class="overflow-hidden rounded-3xl bg-white shadow-2xl">
+            <img
+              :src="selectedImage"
+              alt="Selected comment image"
+              class="max-h-[75vh] w-full object-contain bg-black"
+            />
+          </div>
+        </div>
+      </div>
+    </transition>
   </li>
 </template>

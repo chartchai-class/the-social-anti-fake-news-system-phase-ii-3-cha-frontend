@@ -5,10 +5,9 @@ import UserService from '@/services/UserService';
 import { useMessageStore } from '@/stores/message';
 import { useRouter } from 'vue-router';
 import BaseInput from '@/components/BaseInput.vue';
-
 const searchTerm = ref('');
 const roleFilter = ref('ALL');
-const sortKey = ref<'id-asc' | 'id-desc' | 'name-asc' | 'name-desc' | 'email-asc' | 'email-desc'>('id-asc'); // Sorting still handled on frontend for now
+const sortKey = ref<'id-asc' | 'id-desc' | 'name-asc' | 'name-desc' | 'email-asc' | 'email-desc'>('id-asc');
 const currentPage = ref(1);
 const pageSize = ref(4);
 const totalUsers = ref(0); 

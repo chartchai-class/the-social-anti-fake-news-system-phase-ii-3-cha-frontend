@@ -60,11 +60,6 @@ function handleRoleChange(user: User, event: Event) {
     if (index !== -1) users.value[index] = updatedUser;
   };
 
-  const updateLocalUser = (updatedUser: User) => {
-    const index = users.value.findIndex(u => u.id === user.id);
-    if (index !== -1) users.value[index] = updatedUser;
-  };
-
   if (newRole === 'MEMBER') {
     UserService.upgradeUserToMember(user.id)
       .then(response => {

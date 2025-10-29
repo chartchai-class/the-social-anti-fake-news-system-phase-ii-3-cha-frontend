@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useVotesStore } from '@/stores/votes'
 import VoteResultCard from '@/components/VoteResultCard.vue'
 import { useMessageStore } from '@/stores/message'
+import { useAuthStore } from '@/stores/auth'
 import axios from 'axios'
 
 type Choice = 'not_fake' | 'fake'
@@ -12,6 +13,7 @@ const router = useRouter()
 const newsId = String(route.params.id ?? '')
 const votes = useVotesStore()
 const messageStore = useMessageStore()
+const authStore = useAuthStore()
 
 interface ImageAttachment {
   id: string
@@ -66,6 +68,31 @@ const isDragOver = ref(false)
 const canSubmit = computed(
   () => choice.value !== '' && !isSubmitting.value && !isUploadingImage.value,
 )
+
+const ensureAuthenticated = () => {
+  if (authStore.token) {
+    return true
+  }
+
+  const storedToken = localStorage.getItem('access_token')
+  const storedUserRaw = localStorage.getItem('user')
+
+  if (storedToken && storedUserRaw) {
+    try {
+      const parsedUser = JSON.parse(storedUserRaw)
+      authStore.reload(storedToken, parsedUser)
+      return true
+    } catch (error) {
+      console.error('Failed to parse stored user payload', error)
+      localStorage.removeItem('user')
+    }
+  }
+
+  messageStore.updateMessages('Please log in before voting or commenting.')
+  setTimeout(() => messageStore.resetMessages(), 2000)
+  router.push({ name: 'login', query: { redirect: route.fullPath } })
+  return false
+}
 
 onMounted(async () => {
   try {
@@ -254,6 +281,10 @@ onBeforeUnmount(() => {
 })
 
 async function onSubmit() {
+  if (!ensureAuthenticated()) {
+    return
+  }
+
   if (!canSubmit.value) {
     messageStore.updateMessages('Please select your voting option and fill in your name before submitting.')
     return

@@ -193,43 +193,56 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <transition
-      enter-active-class="transition-opacity duration-150"
-      enter-from-class="opacity-0"
-      enter-to-class="opacity-100"
-      leave-active-class="transition-opacity duration-150"
-      leave-from-class="opacity-100"
-      leave-to-class="opacity-0"
-    >
-      <div
-        v-if="selectedImage"
-        class="fixed inset-0 z-40 flex items-center justify-center bg-black/70 px-6 py-12 backdrop-blur-sm"
-        @click.self="closeImagePreview"
+    <Teleport to="body">
+      <transition
+        enter-active-class="transition-opacity duration-150"
+        enter-from-class="opacity-0"
+        enter-to-class="opacity-100"
+        leave-active-class="transition-opacity duration-150"
+        leave-from-class="opacity-100"
+        leave-to-class="opacity-0"
       >
-        <div class="relative w-full max-w-4xl">
-          <button
-            type="button"
-            class="absolute -top-12 right-0 rounded-full bg-white/90 p-2 text-gray-700 shadow-md transition hover:bg-white"
-            @click="closeImagePreview"
-            aria-label="Close image preview"
+        <div
+          v-if="selectedImage"
+          class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 px-4 py-8 sm:px-6 sm:py-12 backdrop-blur-md"
+          @click="closeImagePreview"
+        >
+          <div
+            class="relative max-w-5xl w-full transition-transform duration-200 ease-out"
+            :class="selectedImage ? 'scale-100' : 'scale-95'"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5">
-              <path
-                fill-rule="evenodd"
-                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                clip-rule="evenodd"
-              />
-            </svg>
-          </button>
-          <div class="overflow-hidden rounded-3xl bg-white shadow-2xl">
-            <img
-              :src="selectedImage"
-              alt="Selected comment image"
-              class="max-h-[75vh] w-full object-contain bg-black"
-            />
+            <button
+              type="button"
+              class="absolute -top-14 right-2 sm:right-0 rounded-full bg-white/95 p-2 text-gray-700 shadow-lg transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+              @click.stop="closeImagePreview"
+              aria-label="Close image preview"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5">
+                <path
+                  fill-rule="evenodd"
+                  d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+            </button>
+            <figure class="overflow-hidden rounded-3xl bg-white/95 shadow-2xl ring-1 ring-black/10">
+              <div class="relative flex max-h-[80vh] items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+                <img
+                  :src="selectedImage"
+                  alt="Selected comment image"
+                  class="max-h-[80vh] w-full object-contain"
+                />
+              </div>
+              <figcaption class="hidden px-5 py-3 text-center text-xs font-medium text-slate-500 sm:block">
+                Click anywhere or press Esc to close.
+              </figcaption>
+            </figure>
+            <p class="mt-3 text-center text-xs font-medium text-white/80 sm:hidden">
+              Tap anywhere to close • Press Esc on desktop.
+            </p>
           </div>
         </div>
-      </div>
-    </transition>
+      </transition>
+    </Teleport>
   </li>
 </template>

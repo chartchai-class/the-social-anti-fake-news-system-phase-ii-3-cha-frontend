@@ -1,51 +1,87 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from "vue";
-import axios from "axios";
 import { useRoute, useRouter } from "vue-router";
 import CommentCard from "@/components/CommentCard.vue";
 import VoteResultCard from "@/components/VoteResultCard.vue";
 import NProgress from "nprogress";
 import "nprogress/nprogress.css";
+import ConfirmDelete from "@/components/ConfirmDelete.vue";
+import { useMessageStore } from "@/stores/message";
+import commentService from "@/services/CommentService";
+
 
 const route = useRoute();
 const router = useRouter();
+const messageStore = useMessageStore();
 
 const newsId = String(route.params.id ?? "");
 const comments = ref<any[]>([]);
 const totalComments = ref(0);
 
+const isConfirmModalVisible = ref(false);
+const commentToDelete = ref<any | null>(null);
+
+const handleRequestDelete = (commentId: number) => {
+  const target = comments.value.find((c) => c.id === commentId);
+  if (target) {
+    commentToDelete.value = target;
+    isConfirmModalVisible.value = true;
+  }
+};
+const cancelDelete = () => {
+  isConfirmModalVisible.value = false;
+  commentToDelete.value = null;
+};
+
+const confirmDelete = async () => {
+  if (!commentToDelete.value) return;
+
+  isConfirmModalVisible.value = false;
+  try {
+    await commentService.deleteComment(newsId, commentToDelete.value.id);
+
+    messageStore.updateMessages("Comment deleted successfully!");
+    setTimeout(() => messageStore.resetMessages(), 3000);
+
+    await fetchComments({ pushRoute: false });
+  } catch (err) {
+    console.error("Error deleting comment:", err);
+    messageStore.updateMessages("Error: Could not delete comment. (Admin Only)");
+    setTimeout(() => messageStore.resetMessages(), 3000);
+  } finally {
+    commentToDelete.value = null;
+  }
+};
+
 const page = ref(Number(route.query._page) || 1);
 const limit = ref(Number(route.query.limit) || 3);
 
-const fetchComments = async ({pushRoute = true} = {}) => {
-  NProgress.start();
+const fetchComments = async ({ pushRoute = true } = {}) => {
+  try {
+    NProgress.start();
 
-  if (pushRoute) {
-    router.replace({
-      query: {
-        ...route.query,
-        _page: page.value,
-        limit: limit.value,
-      },
-    });
-  }
-
-  const res = await axios.get(
-    `http://localhost:8080/api/v1/news/${newsId}/comments`,
-    {
-      params: {
-        _page: page.value,
-        limit: limit.value,
-      },
+    if (pushRoute) {
+      router.replace({
+        query: {
+          ...route.query,
+          _page: page.value,
+          limit: limit.value,
+        },
+      });
     }
-  );
-  comments.value = res.data;
-  totalComments.value = Number(res.headers["x-total-count"]);
-  NProgress.done();
 
-  // scroll to comment section
-  const commentSection = document.getElementById("comments-section");
-  if (commentSection) commentSection.scrollIntoView({ behavior: "smooth" });
+    const res = await commentService.getComments(newsId, page.value, limit.value);
+    comments.value = res.data;
+    totalComments.value = Number(res.headers["x-total-count"]);
+
+    // scroll to comment section
+    const commentSection = document.getElementById("comments-section");
+    if (commentSection) commentSection.scrollIntoView({ behavior: "smooth" });
+  } catch (err) {
+    console.error("Error fetching comments:", err);
+  } finally {
+    NProgress.done();
+  }
 };
 
 onMounted(() => {
@@ -69,7 +105,7 @@ const nextPage = () => goToPage(page.value + 1);
 
 <template>
   <section class="mt-16 px-6 max-w-4xl mx-auto">
-    <!-- Vote Results Card with enhanced styling -->
+    <!-- Vote Results Card-->
     <div class="mb-12">
       <VoteResultCard />
     </div>
@@ -130,14 +166,21 @@ const nextPage = () => goToPage(page.value + 1);
 
       <!-- Comments List -->
       <div v-else class="space-y-6">
-        <div
+        <CommentCard
           v-for="c in comments"
-          :key="c.createdAt + c.voterName"
-          class="transform transition-all duration-300 hover:scale-[1.01] animate-in fade-in slide-in-from-bottom-4 duration-500"
-        >
-          <CommentCard :comment="c" class="shadow-sm hover:shadow-lg transition-shadow duration-300 rounded-xl border border-gray-200/50 bg-white/80 backdrop-blur-sm"/>
-        </div>
+          :key="c.id"
+          :comment="c"
+          @request-delete="handleRequestDelete(c.id)"
+          class="shadow-sm hover:shadow-lg transition-shadow duration-300 rounded-xl border border-gray-200/50 bg-white/80 backdrop-blur-sm"
+        />
       </div>
+
+      <ConfirmDelete
+        :isConfirmModalVisible="isConfirmModalVisible"
+        :newsToDelete="commentToDelete?.comment"
+        @confirm="confirmDelete"
+        @cancel="cancelDelete"
+      />
     </div>
 
     <!-- Enhanced Pagination -->

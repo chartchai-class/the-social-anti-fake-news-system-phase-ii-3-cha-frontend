@@ -90,7 +90,6 @@ const ensureAuthenticated = () => {
 
   messageStore.updateMessages('Please log in before voting or commenting.')
   setTimeout(() => messageStore.resetMessages(), 2000)
-  router.push({ name: 'login', query: { redirect: route.fullPath } })
   return false
 }
 

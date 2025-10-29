@@ -13,10 +13,10 @@ import LoginView from '@/views/LoginView.vue'
 import RegisterView from '../views/RegisterView.vue'
 import { useNewsStore } from '@/stores/new'
 import ProfileView from '@/views/ProfileView.vue';
-import ManageMemberView from '@/views/ManageMemberView.vue';
+import ManageMemberView from '@/views/admin/ManageMemberView.vue';
 import AddNewsView from '@/views/news/AddNewsView.vue'
-import DeletedNewsView from '@/views/news/DeletedNewsView.vue'
-import DeletedCommentsView from '@/views/news/DeletedCommentsView.vue'
+import DeletedNewsView from '@/views/admin/DeletedNewsView.vue'
+import DeletedCommentsView from '@/views/admin/DeletedCommentsView.vue'
 
 const routes: Array<RouteRecordRaw> = [
   {

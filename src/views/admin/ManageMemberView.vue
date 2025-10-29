@@ -145,7 +145,7 @@ function nextPage() {
 <template>
   <div class="min-h-screen bg-gray-100 p-8">
     <div class="pt-8 pb-4 text-center mb-4">
-      <h1 class="text-7xl font-bold text-black">Manage Member</h1>
+      <h1 class="text-3xl font-bold text-black">Manage Member</h1>
     </div>
     <div class="max-w-5xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
       <div class="p-6 border-b border-gray-200">

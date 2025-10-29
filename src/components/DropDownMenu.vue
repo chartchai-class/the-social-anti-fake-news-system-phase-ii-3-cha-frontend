@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useMessageStore } from '@/stores/message'
 
-type MenuAction = 'manage-members' | 'profile' | 'logout' | 'login' | 'deleted-news' | 'deleted-comments'
+type MenuAction = 'admin-dashboard' | 'profile' | 'logout' | 'login'
 
 interface MenuItem {
   label: string
@@ -67,16 +67,8 @@ const dropdownItems = computed<MenuItem[]>(() => {
   // Add Admin-specific items
   if (authStore.user?.roles.includes('ADMIN')) {
     items.unshift({
-      label: 'Manage Member',
-      action: 'manage-members',
-    })
-    items.splice(1, 0, { 
-      label: 'Deleted News',
-      action: 'deleted-news',
-    })
-    items.splice(2, 0, { 
-      label: 'Deleted Comments',
-      action: 'deleted-comments',
+      label: 'Admin Dashboard',
+      action: 'admin-dashboard',
     })
   }
 
@@ -131,17 +123,11 @@ const handleMenuSelect = async (action: MenuAction) => {
   let targetRouteName: 'manage-member-view' | 'profile-view' | 'login' | 'deleted-news-view' | 'deleted-comments-view'
 
   switch (action) {
-    case 'manage-members':
+    case 'admin-dashboard':
       targetRouteName = 'manage-member-view'
-      break
-    case 'deleted-news':
-      targetRouteName = 'deleted-news-view'
       break
     case 'profile':
       targetRouteName = 'profile-view'
-      break
-    case 'deleted-comments':
-      targetRouteName = 'deleted-comments-view'
       break
     default: // 'login'
       targetRouteName = 'login'

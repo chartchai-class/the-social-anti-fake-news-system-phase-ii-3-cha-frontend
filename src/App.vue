@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { RouterLink, RouterView } from 'vue-router'
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { SpeedInsights } from '@vercel/speed-insights/vue'
 import { useMessageStore } from '@/stores/message'
@@ -8,6 +8,7 @@ import ProfileMenu from './components/DropDownMenu.vue'
 
 const messageStore = useMessageStore()
 const { messages } = storeToRefs(messageStore)
+const isDark = ref(false)
 
 const showGoToTop = ref(false)
 
@@ -28,6 +29,23 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener('scroll', handleScroll)
+})
+
+onMounted(() => {
+  const savedTheme = localStorage.getItem('theme')
+  if (savedTheme === 'dark') {
+    isDark.value = true
+    document.documentElement.classList.add('dark')
+  }
+})
+watch(isDark, (newVal) => {
+  if (newVal) {
+    document.documentElement.classList.add('dark')
+    localStorage.setItem('theme', 'dark')
+  } else {
+    document.documentElement.classList.remove('dark')
+    localStorage.setItem('theme', 'light')
+  }
 })
 </script>
 
@@ -73,7 +91,7 @@ onUnmounted(() => {
     <button
       v-show="showGoToTop"
       @click="scrollToTop"
-      class="fixed bottom-6 right-6 z-40 w-12 h-12 bg-gradient-to-r from-[#19B917] to-green-600 text-white rounded-full shadow-2xl flex items-center justify-center hover:scale-110 transition-all"
+      class="fixed bottom-6 right-6 z-40 w-12 h-12 bg-gradient-to-r from-[#19B917] to-green-600 dark:from-gray-800 dark:via-gray-700 dark:to-gray-900 text-white rounded-full shadow-2xl flex items-center justify-center hover:scale-110 transition-all"
     >
       <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18"/>
@@ -82,9 +100,8 @@ onUnmounted(() => {
   </Transition>
 
   <!-- App Container -->
-  <div>
-    <!-- Header-->
-    <header class="relative overflow-visible bg-gradient-to-r from-[#19B917] via-green-600 to-emerald-600 shadow-2xl">
+  <div class="bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 transition-colors duration-300 min-h-screen">
+    <header class="relative overflow-visible bg-gradient-to-r from-[#19B917] via-green-600 to-emerald-600 dark:from-gray-800 dark:via-gray-700 dark:to-gray-900 shadow-2xl">
       <div class="absolute top-4 right-4 sm:top-6 sm:right-6 overflow-visible z-50">
         <ProfileMenu />
       </div>
@@ -114,13 +131,13 @@ onUnmounted(() => {
     </header>
 
     <!-- Home Button Navigation -->
-    <nav class="bg-white shadow-lg border-b border-gray-100 sticky top-0 z-40 backdrop-blur-sm bg-white/95">
+    <nav class="bg-white dark:bg-gray-800 shadow-lg border-b border-gray-100 dark:border-gray-700 sticky top-0 z-40 backdrop-blur-sm">
       <div class="container mx-auto px-4 py-4">
-        <div class="flex justify-center items-center gap-4">
+        <div class="flex justify-center items-center relative">
           <RouterLink
             :to="{name: 'home-view'}"
             exact-active-class="text-[#19B917] bg-green-50 scale-105"
-            class="group flex items-center gap-3 px-6 py-3 rounded-2xl font-bold text-gray-700 hover:text-[#19B917] hover:bg-green-50 transition-all duration-300 hover:scale-105 transform hover:shadow-md"
+            class="group flex items-center gap-3 px-6 py-3 rounded-2xl font-bold text-gray-700 dark:text-white dark:bg-gray-400 dark:hover:text-[#19B917] dark:hover:bg-white hover:text-[#19B917] hover:bg-green-50 transition-all duration-300 hover:scale-105 transform hover:shadow-md"
           >
             <div class="relative">
               <svg class="h-6 w-6 transition-transform group-hover:scale-110" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
@@ -129,7 +146,28 @@ onUnmounted(() => {
             </div>
             <span class="text-lg">Home</span>
           </RouterLink>
-          <!-- Admin/Auth links are removed -->
+
+          <!-- Dark Mode Toggle -->
+          <button @click="isDark = !isDark"
+                  class="absolute right-[-70px] px-1.5 py-1.5 rounded-full bg-white/20 hover:bg-white/30 transition-colors duration-300 w-20 h-10">
+            <div class="absolute inset-0 rounded-full transition-colors duration-300"
+              :class="isDark ? 'bg-indigo-600' : 'bg-amber-400'">
+            </div>
+
+            <div class="relative flex items-center justify-between px-1">
+              <div class="w-8 h-8 rounded-full bg-white shadow-lg transform transition-transform duration-300 absolute"
+                  :class="isDark ? 'translate-x-8' : 'translate-x-0'"
+              >
+                <svg v-if="isDark" class="w-8 h-8 p-1.5 text-slate-800" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z"/>
+                </svg>
+                <svg v-else class="w-8 h-8 p-1.5 text-slate-800" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/>
+                </svg>
+              </div>
+            </div>
+          </button>
+
         </div>
       </div>
     </nav>
@@ -140,7 +178,7 @@ onUnmounted(() => {
     </main>
 
     <!-- Footer -->
-    <footer class="bg-gray-900 text-white mt-16">
+    <footer class="bg-gray-900 dark:bg-gray-950 text-white mt-16">
       <div class="container mx-auto px-4 py-12">
         <div class="text-center">
           <div class="w-16 h-16 bg-gradient-to-r from-[#19B917] to-green-600 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-xl">

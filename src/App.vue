@@ -84,8 +84,8 @@ onUnmounted(() => {
   <!-- App Container -->
   <div>
     <!-- Header-->
-    <header class="relative overflow-hidden bg-gradient-to-r from-[#19B917] via-green-600 to-emerald-600 shadow-2xl">
-      <div class="absolute top-4 right-4 sm:top-6 sm:right-6">
+    <header class="relative overflow-visible bg-gradient-to-r from-[#19B917] via-green-600 to-emerald-600 shadow-2xl">
+      <div class="absolute top-4 right-4 sm:top-6 sm:right-6 overflow-visible z-50">
         <ProfileMenu />
       </div>
       <div class="container mx-auto px-4 py-12 relative">

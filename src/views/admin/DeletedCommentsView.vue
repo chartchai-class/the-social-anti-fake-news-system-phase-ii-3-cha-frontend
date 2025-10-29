@@ -56,7 +56,7 @@ onMounted(fetchDeletedCommentsGrouped);
 <template>
   <div class="min-h-screen bg-gray-50 p-8">
     <div class="max-w-6xl mx-auto">
-      <h1 class="text-5xl font-bold mb-5 text-gray-800 text-center">
+      <h1 class="text-3xl font-bold mb-5 text-gray-800 text-center">
         Manage Deleted Comments
       </h1>
       <p class="text-[20px] mb-10 text-gray-600 text-center">

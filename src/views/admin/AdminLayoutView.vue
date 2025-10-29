@@ -17,7 +17,7 @@
               <span>Back to Home</span>
             </RouterLink>
           </div>
- <h1 class="text-2xl font-semibold">Admin Panel</h1>
+            <h1 class="text-4xl font-semibold text-center text-green-600">Admin Dashboard</h1>
         </div>
       </div>
     </div>
@@ -61,8 +61,8 @@
       </div>
     </div>
 
-    <div class="container mx-auto px-4 py-8">
-      <div class="max-w-4xl mx-auto">
+    <div class="mx-auto">
+      <div class="mx-auto">
         <div class="mt-4">
           <RouterView />
         </div>

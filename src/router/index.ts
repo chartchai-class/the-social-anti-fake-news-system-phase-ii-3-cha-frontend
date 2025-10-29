@@ -15,6 +15,7 @@ import ProfileView from '@/views/ProfileView.vue';
 import ManageMemberView from '@/views/ManageMemberView.vue';
 import AddNewsView from '@/views/news/AddNewsView.vue'
 import DeletedNewsView from '@/views/news/DeletedNewsView.vue'
+import DeletedCommentsView from '@/views/news/DeletedCommentsView.vue'
 
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),
@@ -46,6 +47,12 @@ const router = createRouter({
         requiresAuth: true,
         requiresAdmin: true 
       }
+    },
+    {
+      path: '/admin/deleted-comments',
+      name: 'deleted-comments-view',
+      component: DeletedCommentsView,
+      meta: { requiresAuth: true, requiresAdmin: true },
     },
     {
       path: '/profile',

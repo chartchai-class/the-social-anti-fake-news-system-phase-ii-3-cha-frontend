@@ -4,8 +4,7 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useMessageStore } from '@/stores/message'
 
-// ADDED 'deleted-news' action
-type MenuAction = 'manage-members' | 'profile' | 'logout' | 'login' | 'deleted-news'
+type MenuAction = 'manage-members' | 'profile' | 'logout' | 'login' | 'deleted-news' | 'deleted-comments'
 
 interface MenuItem {
   label: string
@@ -75,6 +74,10 @@ const dropdownItems = computed<MenuItem[]>(() => {
       label: 'Deleted News',
       action: 'deleted-news',
     })
+    items.splice(2, 0, { 
+      label: 'Deleted Comments',
+      action: 'deleted-comments',
+    })
   }
 
   return items
@@ -125,7 +128,7 @@ const handleMenuSelect = async (action: MenuAction) => {
   }
 
   // UPDATED: Handle navigation for all actions
-  let targetRouteName: 'manage-member-view' | 'profile-view' | 'login' | 'deleted-news-view'
+  let targetRouteName: 'manage-member-view' | 'profile-view' | 'login' | 'deleted-news-view' | 'deleted-comments-view'
 
   switch (action) {
     case 'manage-members':
@@ -136,6 +139,9 @@ const handleMenuSelect = async (action: MenuAction) => {
       break
     case 'profile':
       targetRouteName = 'profile-view'
+      break
+    case 'deleted-comments':
+      targetRouteName = 'deleted-comments-view'
       break
     default: // 'login'
       targetRouteName = 'login'
@@ -174,7 +180,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div ref="dropdownRoot" class="relative">
+  <div ref="dropdownRoot" class="relative z-[9999]">
     <button
       type="button"
       class="group flex items-center gap-3 rounded-full bg-white/10 px-2 py-1.5 pr-1 text-white shadow-xl backdrop-blur-sm transition-all duration-200 hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#19B917]"

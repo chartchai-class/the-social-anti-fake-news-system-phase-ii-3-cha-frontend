@@ -1,23 +1,38 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
 import NewsCard from '@/components/NewsCard.vue';
-import axios from 'axios';
 import type { New } from '@/types';
 import NProgress from 'nprogress';
 import { useRouter, useRoute } from 'vue-router';
+import newsService from '@/services/NewsService';
+import BaseInput from '@/components/BaseInput.vue';
+import { useAuthStore } from '@/stores/auth';
+import { useMessageStore } from '@/stores/message';
+import ConfirmDelete from '@/components/ConfirmDelete.vue'
 
 const router = useRouter();
 const route = useRoute();
+const authStore = useAuthStore();
+const messageStore = useMessageStore(); // ADDED: For modal messages
 
-// State variables to hold the news data, current page, items per page limit, and filter.
 const newsList = ref<New[]>([]);
 const page = ref(1);
-const limit = ref<number | null>(null);
+const limit = ref<number>(4);
 const filter = ref('all');
-const isLoading = ref(false); // New state variable for the loading spinner
-const animationKey = ref(0); // A new key to force animation re-render
+const keyword = ref('');
+const isLoading = ref(false);
+const animationKey = ref(0);
 
-// Function to handle the start and end of the loading state. nprogress is used for the top loading bar.
+const totalItems = ref(0);
+
+const isConfirmModalVisible = ref(false);
+const newsToDelete = ref<New | null>(null);
+
+const canCreateNews = computed(() => {
+  const roles = authStore.user?.roles ?? [];
+  return roles.includes('ADMIN') || roles.includes('MEMBER');
+});
+
 const startLoading = () => {
   isLoading.value = true;
   NProgress.start();
@@ -28,7 +43,6 @@ const stopLoading = () => {
   NProgress.done();
 };
 
-// Function to scroll the page to the top smoothly.
 const scrollToTop = () => {
   window.scrollTo({
     top: 0,
@@ -36,133 +50,153 @@ const scrollToTop = () => {
   });
 };
 
-// Computed property to filter the news list based on the selected filter option.
-const filteredNews = computed(() => {
-  if (filter.value === 'all') {
-    return newsList.value;
+const filteredNewsCount = computed(() => {
+  switch (filter.value) {
+    case "FAKE":
+      return "Fake News";
+    case "NOT_FAKE":
+      return "Not Fake News";
+    case "UNDECIDED":
+      return "Undecided News";
+    default:
+      return "All News";
   }
-  if (filter.value === 'fake news') {
-    return newsList.value.filter(news => news.status.toLowerCase() === 'fake news');
-  }
-  if (filter.value === 'real news') {
-    return newsList.value.filter(news => news.status.toLowerCase() === 'not-fake news');
-  }
-  return newsList.value;
 });
 
-// Computed properties for display.
-const newsCount = computed(() => filteredNews.value.length);
-const filteredNewsCount = computed(() => {
-  if (filter.value === 'fake news') {
-    return 'Fake News';
-  } else if (filter.value === 'real news') {
-    return 'Not-Fake News';
-  }
-  return 'All News';
-});
 
 const totalPages = computed(() => {
   const currentLimit = limit.value === null ? 4 : Number(limit.value);
-  return Math.ceil(filteredNews.value.length / currentLimit);
+  return Math.ceil(totalItems.value / currentLimit);
 });
 
-const paginatedNews = computed(() => {
-  const currentLimit = limit.value === null ? 4 : Number(limit.value);
-  const start = (page.value - 1) * currentLimit;
-  const end = start + currentLimit;
-  return filteredNews.value.slice(start, end);
-});
+const paginatedNews = computed(() => newsList.value);
 
-// Function to fetch news data from the API.
-const fetchNews = async () => {
+const fetchNews = async ({ pushRoute = true } = {}) => {
+  
+  startLoading()
+
+  if (pushRoute) {
+    router.replace({
+      query: {
+      page: page.value,
+      limit: limit.value,
+      keyword: keyword.value || undefined,
+      status: filter.value,
+      },
+    });
+  }
+
+  const res = await newsService.getNews(
+    limit.value,
+    page.value,
+    filter.value,
+    keyword.value || undefined
+  );
+
+  newsList.value = res.data;
+  totalItems.value = Number(res.headers['x-total-count']);
+  stopLoading()
+}
+
+const handleRequestDelete = (newsItem: New) => {
+  newsToDelete.value = newsItem;
+  isConfirmModalVisible.value = true;
+};
+
+const cancelDelete = () => {
+  isConfirmModalVisible.value = false;
+  newsToDelete.value = null;
+};
+
+const confirmDelete = async () => {
+  if (!newsToDelete.value) return;
+
+  isConfirmModalVisible.value = false;
   try {
-    const response = await axios.get<New[]>('https://db-news-theta.vercel.app/api/news');
-    newsList.value = response.data;
-  } catch (err: unknown) {
-    // Narrow the error safely (works for generic errors and Axios errors)
-    let message = 'Unknown error';
-    if (axios.isAxiosError(err)) {
-      const status = err.response?.status;
-      const data = err.response?.data;
-      message = status
-        ? `Request failed with status ${status}${data ? `: ${JSON.stringify(data)}` : ''}`
-        : (err.message ?? 'Network error');
-    } else if (err instanceof Error) {
-      message = err.message;
-    } else if (typeof err === 'string') {
-      message = err;
-    }
+    await newsService.deleteNews(newsToDelete.value.id);
+    
+    messageStore.updateMessages('News item deleted successfully!');
+    setTimeout(() => messageStore.resetMessages(), 3000);
 
-    console.error('Error fetching news:', err);
-    router.push({ name: 'network-error', query: { message } });
+    handleNewsDeleted(newsToDelete.value.id); 
+
+  } catch (error) {
+    console.error('Error deleting news:', error);
+    messageStore.updateMessages('Error: Could not delete news item. (Admin Only)');
+    setTimeout(() => messageStore.resetMessages(), 3000);
+  } finally {
+    newsToDelete.value = null;
   }
 };
 
-// Watchers to trigger loading and scroll on changes.
-watch(filter, () => {
-  startLoading();
-  page.value = 1; // Reset to the first page when the filter changes
-  scrollToTop();
-  animationKey.value++; // Increment key to force animation re-render
-  setTimeout(() => { stopLoading(); }, 300); // Simulate a brief loading time
+const handleNewsDeleted = (deletedNewsId: number) => {
+  if (paginatedNews.value.length === 1 && page.value > 1) {
+    page.value--; 
+  } else {
+    fetchNews({ pushRoute: true }); 
+  }
+  animationKey.value++; 
+};
+
+let keywordDebounceTimer: number | undefined
+
+watch(keyword, () => {
+  page.value = 1
+  if (keywordDebounceTimer) clearTimeout(keywordDebounceTimer)
+  keywordDebounceTimer = window.setTimeout(() => {
+    fetchNews({ pushRoute: true })
+    keywordDebounceTimer = undefined
+  }, 500)
+})
+
+watch([filter, page, limit], () => {
+  fetchNews({ pushRoute: true });
 });
 
-watch(limit, (newLimit) => {
-  startLoading();
-  page.value = 1;
-  router.replace({
-    query: {
-      ...route.query,
-      page: String(page.value),
-      limit: String(newLimit),
-    },
-  });
-  scrollToTop();
-  animationKey.value++;
-  setTimeout(() => { stopLoading(); }, 300);
-});
-
-watch(page, (newPage) => {
-  startLoading();
-  router.replace({
-    query: {
-      ...route.query,
-      page: String(newPage),
-      limit: String(limit.value ?? 4),
-    },
-  });
-  scrollToTop();
-  setTimeout(() => { stopLoading(); }, 300);
-});
-
-
-// Fetch news data when the component is first mounted.
 onMounted(() => {
-  const query = route.query;
-  if (query.page) page.value = Number(query.page);
-  if (query.limit) limit.value = Number(query.limit);
-  fetchNews();
+  const q = route.query;
+  if (q.page) page.value = Number(q.page);
+  if (q.limit) limit.value = Number(q.limit);
+  if (q.keyword) keyword.value = String(q.keyword);
+  if (q.status) filter.value = String(q.status);
+  fetchNews({ pushRoute: false });
 });
 
 </script>
 
 <template>
-  <!-- Link to the NProgress CSS file. This is necessary to load the core styles. -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/nprogress/0.2.0/nprogress.min.css" />
 
-  <div class="min-h-screen bg-gradient-to-br from-gray-50 via-white to-green-300 relative">
-    <!-- Loading spinner in the top right corner, visible only when `isLoading` is true. -->
+  <div class="min-h-screen bg-gradient-to-br from-gray-50 via-white to-green-300 dark:from-white dark:via-gray-400 dark:to-indigo-200 relative">
+    <div class="container mx-auto px-4 py-8 pb-24 max-w-6xl">
 
-    <div class="container mx-auto px-4 py-8 max-w-6xl">
+      <div class="flex justify-between items-center mb-6 gap-4">
+        <div class="flex-1">
+          <BaseInput
+            v-model="keyword"
+            label="Search News"
+            placeholder="Search news..."
+          />
+        </div>
+        <button
+          v-if="canCreateNews"
+          @click="router.push('/add-news')" 
+          class="bg-gradient-to-r from-[#19B917] to-green-600 dark:from-indigo-500 dark:to-purple-600 text-white px-6 py-3 rounded-[50px] font-medium shadow-md hover:shadow-xl transition-all duration-200 flex items-center gap-2 transform hover:scale-105">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+          </svg>
+          Add News
+        </button>
+      </div>
 
-      <div class="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 mb-8">
+      <div class="bg-white dark:bg-gray-400 rounded-2xl shadow-lg border border-gray-100 p-6 mb-8">
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div class="flex items-center gap-3">
             <div class="flex items-center gap-2">
-              <div class="w-3 h-3 rounded-full bg-gradient-to-r from-[#19B917] to-green-600"></div>
-              <span class="text-lg font-semibold text-gray-800">{{ filteredNewsCount }}</span>
+              <div class="w-3 h-3 rounded-full bg-gradient-to-r from-[#19B917] to-green-600 dark:from-[#202c20] dark:to-[#0c0a18]"></div>
+              <span class="text-lg font-semibold text-gray-800 dark:text-black">{{ filteredNewsCount }}</span>
               <span class="bg-gray-100 text-gray-600 px-3 py-1 rounded-full text-sm font-medium">
-                {{ newsCount }} news
+                {{ totalItems }} news
               </span>
             </div>
           </div>
@@ -170,10 +204,11 @@ onMounted(() => {
           <div class="flex gap-3 w-full sm:w-auto">
             <div class="relative flex-1 sm:flex-none ">
               <select v-model="filter"
-                class="w-full sm:w-44 appearance-none bg-green-500 border-2 rounded-[50px] px-4 py-3 pr-8 text-white font-medium shadow-sm hover:border-[#19B917] focus:border-[#19B917] focus:ring-4 focus:ring-green-100 focus:outline-none transition-all duration-200">
+                class="w-full sm:w-44 appearance-none bg-green-500 border-2 rounded-[50px] px-4 py-3 pr-8 text-white dark:bg-slate-700 dark:border-slate-600  dark:hover:border-slate-500 dark:focus:border-slate-400 dark:focus:ring-slate-500 font-medium shadow-sm hover:border-[#19B917] focus:border-[#19B917] focus:ring-4 focus:ring-green-100 focus:outline-none transition-all duration-200">
                 <option value="all" class="text-gray-700 bg-white">All News</option>
-                <option value="fake news" class="text-gray-700 bg-white">Fake News </option>
-                <option value="real news" class="text-gray-700 bg-white">Not-Fake News </option>
+                <option value="FAKE" class="text-gray-700 bg-white">Fake News </option>
+                <option value="NOT_FAKE" class="text-gray-700 bg-white">Not-Fake News </option>
+                <option value="UNDECIDED" class="text-gray-700 bg-white">Undecided News</option> <!-- From 'dev' branch -->
               </select>
               <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
                 <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -184,7 +219,7 @@ onMounted(() => {
 
             <div class="relative flex-1 sm:flex-none">
               <select v-model="limit"
-                class="w-full sm:w-48 appearance-none bg-green-500 border-2 rounded-[50px] px-4 py-3 pr-8 text-white font-medium shadow-sm hover:border-[#19B917] focus:border-[#19B917] focus:ring-4 focus:ring-green-100 focus:outline-none transition-all duration-200">
+                class="w-full sm:w-48 appearance-none bg-green-500 border-2 rounded-[50px] px-4 py-3 pr-8 text-white dark:bg-slate-700 dark:border-slate-600  dark:hover:border-slate-500 dark:focus:border-slate-400 dark:focus:ring-slate-500 font-medium shadow-sm hover:border-[#19B917] focus:border-[#19B917] focus:ring-4 focus:ring-green-100 focus:outline-none transition-all duration-200">
                 <option disabled selected value="null" class="text-gray-700 bg-white">News per page</option>
                 <option value="2" class="text-gray-700 bg-white">2 news per page</option>
                 <option value="4" class="text-gray-700 bg-white">4 news per page</option>
@@ -212,32 +247,39 @@ onMounted(() => {
             <p class="text-gray-500">Try adjusting your filter settings to see more results.</p>
           </div>
         </div>
+        <ConfirmDelete
+          :isConfirmModalVisible="isConfirmModalVisible"
+          :newsToDelete="newsToDelete?.topic"
+          @confirm="confirmDelete"
+          @cancel="cancelDelete"
+        />
 
         <NewsCard
           v-for="(news, index) in paginatedNews"
           :key="news.id + '-' + animationKey"
           :news="news"
+          @request-delete="handleRequestDelete(news)" 
           :class="[
             'transform transition-all duration-300 hover:scale-[1.02] hover:shadow-xl',
-            'animate-fade-in-up opacity-0',
+            'animate-fade-in-up', 
             { 'delay-100': index % 2 === 1 }
           ]"
         />
       </div>
 
-      <div v-if="totalPages > 1" class="bg-white rounded-2xl shadow-lg border border-gray-100 p-6">
+      <div v-if="totalPages > 1" class="bg-white dark:bg-gray-300 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-100 p-6">
         <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
-          <div class="text-gray-600 font-medium">
+          <div class="text-gray-600 dark:text-black font-medium">
             Page {{ page }} of {{ totalPages }}
             <span class="text-gray-400">•</span>
-            Showing {{ paginatedNews.length }} of {{ newsCount }} News
+            Showing {{ paginatedNews.length }} of {{ totalItems }} News
           </div>
 
           <div class="flex items-center gap-2">
             <button
               @click="page--; scrollToTop()"
               :disabled="page === 1"
-              class="group flex items-center gap-2 bg-gray-100 hover:bg-[#19B917] hover:text-white text-gray-700 font-medium py-2 px-4 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-sm hover:shadow-md"
+              class="group flex items-center gap-2 bg-gray-100 hover:bg-[#19B917] hover:text-white dark:hover:bg-[#2f2b45]  text-gray-700 font-medium py-2 px-4 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-sm hover:shadow-md"
             >
               <svg class="w-4 h-4 transition-transform group-hover:-translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
@@ -251,7 +293,7 @@ onMounted(() => {
                   v-if="p === 1 || p === totalPages || (p >= page - 2 && p <= page + 2)"
                   @click="page = p; scrollToTop()"
                   :class="{
-                    'bg-gradient-to-r from-[#19B917] to-green-600 text-white shadow-lg scale-110': p === page,
+                    'bg-gradient-to-r from-[#19B917] to-green-600 dark:from-[#262141] dark:to-[#2c2169] text-white shadow-lg scale-110': p === page,
                     'bg-gray-100 hover:bg-gray-200 text-gray-700': p !== page
                   }"
                   class="w-10 h-10 rounded-xl font-medium transition-all duration-200 hover:shadow-md transform hover:scale-105"
@@ -268,7 +310,7 @@ onMounted(() => {
             <button
               @click="page++; scrollToTop()"
               :disabled="page === totalPages"
-              class="group flex items-center gap-2 bg-gray-100 hover:bg-[#19B917] hover:text-white text-gray-700 font-medium py-2 px-4 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-sm hover:shadow-md"
+              class="group flex items-center gap-2 bg-gray-100 hover:bg-[#19B917]  hover:text-white text-gray-700 dark:hover:bg-[#2f2b45] font-medium py-2 px-4 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-sm hover:shadow-md"
             >
               <span class="hidden sm:inline">Next</span>
               <svg class="w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -279,5 +321,7 @@ onMounted(() => {
         </div>
       </div>
     </div>
+
   </div>
 </template>
+

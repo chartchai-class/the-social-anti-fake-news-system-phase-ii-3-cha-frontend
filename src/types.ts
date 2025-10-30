@@ -1,32 +1,41 @@
+export type Role = "READER" | "MEMBER" | "ADMIN";
+export interface User {
+  id: number;
+  firstname: string;
+  lastname: string;
+  email: string;
+  profileImageUrl: string | null;
+  roles: Role[];
+}
+export interface AuthState {
+  token: string | null;
+  user: User | null;
+}
+export interface CommentDTO {
+  id: number;
+  voterName: string;
+  voterProfileImage: string | null;
+  vote: "FAKE" | "NOT_FAKE";
+  comment: string | null;
+  imageUrl: string[] | null;
+  createdAt: string;
+  newsId: number;
+}
+
 export interface New {
   id: number;
   topic: string;
   shortDetail: string;
   fullDetail: string;
-  reporter: string;
-  status: string;
-  date: string;
-  time: string;
-  imageLink: string;
+  reporter: User; 
+  status: "FAKE" | "NOT_FAKE" | "UNDECIDED"; 
+  imageNews: string; 
+  createdAt: string; 
   votesFake: number;
   votesNotFake: number;
-  comments: Comment[];
+
+  comments: CommentDTO[];
 }
-
-export interface Comment {
-  id: number;
-  user: string;
-  vote: string;
-  comment: string;
-  imageUrl: string;
-  createdAt: string;
-}
-
-
 export interface MessageState {
   messages: string
-}
-
-export interface EventState {
-  event: Event | null
 }

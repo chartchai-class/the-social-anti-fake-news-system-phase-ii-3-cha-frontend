@@ -337,8 +337,8 @@ async function onSubmit() {
 </script>
 
 <template>
-  <div class="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100">
-    <div class="mx-auto max-w-4xl p-6">
+  <div class="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100]">
+    <!-- <div class="mx-auto max-w-4xl p-6"> -->
       <!-- Enhanced Result Card with backdrop -->
       <div class="relative">
         <div
@@ -614,7 +614,7 @@ async function onSubmit() {
             <button
               type="submit"
               :disabled="!canSubmit"
-              class="group relative px-8 py-4 bg-gradient-to-r from-emerald-500 via-green-500 to-teal-500 text-white font-semibold rounded-full shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-md"
+              class="group relative px-8 py-4 bg-gradient-to-r from-emerald-500 via-green-500 to-teal-500 text-white font-semibold rounded-full shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-md dark:bg-gradient-to-r dark:from-indigo-500 dark:via-purple-500 dark:to-purple-600 dark:hover:from-indigo-600 dark:hover:via-purple-600 dark:hover:to-purple-700"
             >
               <span v-if="!isSubmitting" class="flex items-center gap-2">
                 <svg
@@ -648,6 +648,6 @@ async function onSubmit() {
           </div>
         </form>
       </section>
-    </div>
+    <!-- </div> -->
   </div>
 </template>

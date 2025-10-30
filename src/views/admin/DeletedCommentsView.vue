@@ -66,7 +66,7 @@ onMounted(fetchDeletedCommentsGrouped);
 </script>
 
 <template>
-  <div class="min-h-screen bg-gray-50 p-8">
+  <div class="min-h-screen bg-gray-50 dark:bg-gradient-to-br dark:from-white dark:via-gray-400 dark:to-indigo-200 p-8">
     <div class="max-w-6xl mx-auto">
       <h1 class="text-3xl font-bold mb-5 text-gray-800 text-center">
         Manage Deleted Comments

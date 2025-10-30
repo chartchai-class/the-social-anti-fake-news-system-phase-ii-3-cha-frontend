@@ -143,7 +143,7 @@ function nextPage() {
 </script>
 
 <template>
-  <div class="min-h-screen bg-gray-100 p-8">
+  <div class="min-h-screen bg-gray-100 dark:bg-gradient-to-br dark:from-white dark:via-gray-400 dark:to-indigo-200 p-8">
     <div class="pt-8 pb-4 text-center mb-4">
       <h1 class="text-3xl font-bold text-black">Manage Member</h1>
     </div>
@@ -164,7 +164,7 @@ function nextPage() {
             <select
               id="role-filter"
               v-model="roleFilter"
-              class="w-full h-full px-4 py-3 rounded-xl border-2 border-gray-300 focus:ring-green-500 focus:border-green-500 transition"
+              class="w-full h-full px-4 py-3 rounded-xl border-2 border-gray-300 focus:ring-green-500 focus:border-green-500 transition dark:bg-white dark:text-black"
             >
               <option value="ALL">All Roles</option>
               <option value="READER">Reader Only</option>
@@ -176,7 +176,7 @@ function nextPage() {
             <select
               id="sort-key"
               v-model="sortKey"
-              class="w-full h-full px-4 py-3 rounded-xl border-2 border-gray-300 focus:ring-green-500 focus:border-green-500 transition"
+              class="w-full h-full px-4 py-3 rounded-xl border-2 border-gray-300 focus:ring-green-500 focus:border-green-500 transition dark:bg-white dark:text-black"
             >
               <option value="id-asc">Sort by ID (Asc)</option>
               <option value="id-desc">Sort by ID (Desc)</option>
@@ -186,7 +186,7 @@ function nextPage() {
             <select
               id="page-size"
               v-model="pageSize"
-              class="w-full h-full px-4 py-3 rounded-xl border-2 border-gray-300 focus:ring-green-500 focus:border-green-500 transition"
+              class="w-full h-full px-4 py-3 rounded-xl border-2 border-gray-300 focus:ring-green-500 focus:border-green-500 transition dark:bg-white dark:text-black"
             >
               <option :value="4">4 per page</option>
               <option :value="8">8 per page</option>

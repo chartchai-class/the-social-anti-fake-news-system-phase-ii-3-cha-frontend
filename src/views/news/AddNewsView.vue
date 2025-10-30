@@ -255,7 +255,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-gradient-to-br from-green-50 to-emerald-100">
+  <div class="min-h-screen bg-gradient-to-br from-green-50 to-emerald-100 dark:from-white dark:via-gray-400 dark:to-indigo-200">
     <div class="mx-auto max-w-6xl px-4 py-8">
       <!-- Header -->
       <div class="mb-8">
@@ -433,7 +433,7 @@ onMounted(() => {
             <button
               type="submit"
               :disabled="!canSubmit"
-              class="rounded-lg bg-green-600 px-8 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+              class="rounded-lg bg-gradient-to-r from-[#19B917] to-green-600 hover:from-[#159a14] hover:to-green-700 px-8 py-2.5 text-sm font-medium text-white shadow-sm transition focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-gradient-to-r dark:from-indigo-500 dark:to-purple-600 dark:hover:from-indigo-600 dark:hover:to-purple-700 dark:focus:ring-indigo-500"
             >
               <span v-if="!isSubmitting">Publish News</span>
               <span v-else>Publishing...</span>

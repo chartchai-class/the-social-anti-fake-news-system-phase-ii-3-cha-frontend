@@ -140,8 +140,8 @@ onBeforeUnmount(() => {
         </h4>
 
         <div class="flex items-center space-x-2 text-sm">
-          <div class="flex items-center space-x-2 bg-green-50 rounded-full px-4 py-2 border-2 border-green-100">
-            <div class="w-5 h-5 rounded-full bg-green-100 flex items-center justify-center border border-green-200">
+          <div class="flex items-center space-x-2 bg-green-50 rounded-full px-4 py-2 border-2 border-green-100 dark:border-purple-300 dark:bg-purple-100">
+            <div class="w-5 h-5 rounded-full bg-green-100 flex items-center justify-center border border-green-200 dark:border-purple-100 dark:bg-purple-100">
               <div class="text-xs">🕐</div>
             </div>
             <span class="font-semibold text-gray-700">
@@ -162,9 +162,9 @@ onBeforeUnmount(() => {
     <!-- Comment Text -->
     <div v-if="comment?.comment" class="mb-6 relative z-10">
       <div class="relative">
-        <div class="absolute -top-2 left-8 w-4 h-4 bg-gradient-to-br from-green-50 to-emerald-50 border-l-2 border-t-2 border-green-200 transform rotate-45"></div>
-        <div class="bg-gradient-to-br from-green-50/80 to-emerald-50/80 rounded-3xl p-6 border-2 border-green-200/60 shadow-inner">
-          <p class="text-gray-800 whitespace-pre-wrap font-medium">{{ comment?.comment }}</p>
+        <div class="absolute -top-2 left-8 w-4 h-4 bg-gradient-to-br from-green-50 to-emerald-50 dark:from-purple-800 dark:to-purple-300 border-l-2 border-t-2 border-green-200 dark:border-purple-700 transform rotate-45"></div>
+        <div class="bg-gradient-to-br from-green-50/80 to-emerald-50/80 dark:from-purple-100 dark:to-purple-200 rounded-3xl p-6 border-2 border-green-200/60 dark:border-purple-300 shadow-inner dark:shadow-none">
+          <p class="text-gray-800  whitespace-pre-wrap font-medium">{{ comment?.comment }}</p>
         </div>
       </div>
     </div>

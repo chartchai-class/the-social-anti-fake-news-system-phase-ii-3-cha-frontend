@@ -8,11 +8,13 @@ import "nprogress/nprogress.css";
 import ConfirmDelete from "@/components/ConfirmDelete.vue";
 import { useMessageStore } from "@/stores/message";
 import commentService from "@/services/CommentService";
+import { useVotesStore } from "@/stores/votes";
 
 
 const route = useRoute();
 const router = useRouter();
 const messageStore = useMessageStore();
+const votesStore = useVotesStore();
 
 const newsId = String(route.params.id ?? "");
 const comments = ref<any[]>([]);
@@ -56,6 +58,14 @@ const confirmDelete = async () => {
 const page = ref(Number(route.query._page) || 1);
 const limit = ref(Number(route.query.limit) || 3);
 
+const refreshVoteSummary = async () => {
+  try {
+    await votesStore.fetchSummary(newsId);
+  } catch (error) {
+    console.error("Failed to refresh vote summary:", error);
+  }
+};
+
 const fetchComments = async ({ pushRoute = true } = {}) => {
   try {
     NProgress.start();
@@ -73,6 +83,8 @@ const fetchComments = async ({ pushRoute = true } = {}) => {
     const res = await commentService.getComments(newsId, page.value, limit.value);
     comments.value = res.data;
     totalComments.value = Number(res.headers["x-total-count"]);
+
+    refreshVoteSummary();
 
     // scroll to comment section
     const commentSection = document.getElementById("comments-section");

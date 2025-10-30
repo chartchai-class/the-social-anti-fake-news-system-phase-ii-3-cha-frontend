@@ -167,8 +167,7 @@ onMounted(() => {
 <template>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/nprogress/0.2.0/nprogress.min.css" />
 
-  <div class="min-h-screen bg-gradient-to-br from-gray-50 via-white to-green-300 relative">
-
+  <div class="min-h-screen bg-gradient-to-br from-gray-50 via-white to-green-300 dark:from-white dark:via-gray-400 dark:to-indigo-200 relative">
     <div class="container mx-auto px-4 py-8 pb-24 max-w-6xl">
 
       <div class="flex justify-between items-center mb-6 gap-4">
@@ -182,7 +181,7 @@ onMounted(() => {
         <button
           v-if="canCreateNews"
           @click="router.push('/add-news')" 
-          class="bg-gradient-to-r from-[#19B917] to-green-600 text-white px-6 py-3 rounded-[50px] font-medium shadow-md hover:shadow-xl transition-all duration-200 flex items-center gap-2 transform hover:scale-105">
+          class="bg-gradient-to-r from-[#19B917] to-green-600 dark:from-indigo-500 dark:to-purple-600 text-white px-6 py-3 rounded-[50px] font-medium shadow-md hover:shadow-xl transition-all duration-200 flex items-center gap-2 transform hover:scale-105">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
           </svg>
@@ -190,12 +189,12 @@ onMounted(() => {
         </button>
       </div>
 
-      <div class="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 mb-8">
+      <div class="bg-white dark:bg-gray-400 rounded-2xl shadow-lg border border-gray-100 p-6 mb-8">
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div class="flex items-center gap-3">
             <div class="flex items-center gap-2">
-              <div class="w-3 h-3 rounded-full bg-gradient-to-r from-[#19B917] to-green-600"></div>
-              <span class="text-lg font-semibold text-gray-800">{{ filteredNewsCount }}</span>
+              <div class="w-3 h-3 rounded-full bg-gradient-to-r from-[#19B917] to-green-600 dark:from-[#202c20] dark:to-[#0c0a18]"></div>
+              <span class="text-lg font-semibold text-gray-800 dark:text-black">{{ filteredNewsCount }}</span>
               <span class="bg-gray-100 text-gray-600 px-3 py-1 rounded-full text-sm font-medium">
                 {{ totalItems }} news
               </span>
@@ -205,7 +204,7 @@ onMounted(() => {
           <div class="flex gap-3 w-full sm:w-auto">
             <div class="relative flex-1 sm:flex-none ">
               <select v-model="filter"
-                class="w-full sm:w-44 appearance-none bg-green-500 border-2 rounded-[50px] px-4 py-3 pr-8 text-white font-medium shadow-sm hover:border-[#19B917] focus:border-[#19B917] focus:ring-4 focus:ring-green-100 focus:outline-none transition-all duration-200">
+                class="w-full sm:w-44 appearance-none bg-green-500 border-2 rounded-[50px] px-4 py-3 pr-8 text-white dark:bg-slate-700 dark:border-slate-600  dark:hover:border-slate-500 dark:focus:border-slate-400 dark:focus:ring-slate-500 font-medium shadow-sm hover:border-[#19B917] focus:border-[#19B917] focus:ring-4 focus:ring-green-100 focus:outline-none transition-all duration-200">
                 <option value="all" class="text-gray-700 bg-white">All News</option>
                 <option value="FAKE" class="text-gray-700 bg-white">Fake News </option>
                 <option value="NOT_FAKE" class="text-gray-700 bg-white">Not-Fake News </option>
@@ -220,7 +219,7 @@ onMounted(() => {
 
             <div class="relative flex-1 sm:flex-none">
               <select v-model="limit"
-                class="w-full sm:w-48 appearance-none bg-green-500 border-2 rounded-[50px] px-4 py-3 pr-8 text-white font-medium shadow-sm hover:border-[#19B917] focus:border-[#19B917] focus:ring-4 focus:ring-green-100 focus:outline-none transition-all duration-200">
+                class="w-full sm:w-48 appearance-none bg-green-500 border-2 rounded-[50px] px-4 py-3 pr-8 text-white dark:bg-slate-700 dark:border-slate-600  dark:hover:border-slate-500 dark:focus:border-slate-400 dark:focus:ring-slate-500 font-medium shadow-sm hover:border-[#19B917] focus:border-[#19B917] focus:ring-4 focus:ring-green-100 focus:outline-none transition-all duration-200">
                 <option disabled selected value="null" class="text-gray-700 bg-white">News per page</option>
                 <option value="2" class="text-gray-700 bg-white">2 news per page</option>
                 <option value="4" class="text-gray-700 bg-white">4 news per page</option>
@@ -268,9 +267,9 @@ onMounted(() => {
         />
       </div>
 
-      <div v-if="totalPages > 1" class="bg-white rounded-2xl shadow-lg border border-gray-100 p-6">
+      <div v-if="totalPages > 1" class="bg-white dark:bg-gray-300 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-100 p-6">
         <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
-          <div class="text-gray-600 font-medium">
+          <div class="text-gray-600 dark:text-black font-medium">
             Page {{ page }} of {{ totalPages }}
             <span class="text-gray-400">•</span>
             Showing {{ paginatedNews.length }} of {{ totalItems }} News
@@ -280,7 +279,7 @@ onMounted(() => {
             <button
               @click="page--; scrollToTop()"
               :disabled="page === 1"
-              class="group flex items-center gap-2 bg-gray-100 hover:bg-[#19B917] hover:text-white text-gray-700 font-medium py-2 px-4 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-sm hover:shadow-md"
+              class="group flex items-center gap-2 bg-gray-100 hover:bg-[#19B917] hover:text-white dark:hover:bg-[#2f2b45]  text-gray-700 font-medium py-2 px-4 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-sm hover:shadow-md"
             >
               <svg class="w-4 h-4 transition-transform group-hover:-translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
@@ -294,7 +293,7 @@ onMounted(() => {
                   v-if="p === 1 || p === totalPages || (p >= page - 2 && p <= page + 2)"
                   @click="page = p; scrollToTop()"
                   :class="{
-                    'bg-gradient-to-r from-[#19B917] to-green-600 text-white shadow-lg scale-110': p === page,
+                    'bg-gradient-to-r from-[#19B917] to-green-600 dark:from-[#262141] dark:to-[#2c2169] text-white shadow-lg scale-110': p === page,
                     'bg-gray-100 hover:bg-gray-200 text-gray-700': p !== page
                   }"
                   class="w-10 h-10 rounded-xl font-medium transition-all duration-200 hover:shadow-md transform hover:scale-105"
@@ -311,7 +310,7 @@ onMounted(() => {
             <button
               @click="page++; scrollToTop()"
               :disabled="page === totalPages"
-              class="group flex items-center gap-2 bg-gray-100 hover:bg-[#19B917] hover:text-white text-gray-700 font-medium py-2 px-4 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-sm hover:shadow-md"
+              class="group flex items-center gap-2 bg-gray-100 hover:bg-[#19B917]  hover:text-white text-gray-700 dark:hover:bg-[#2f2b45] font-medium py-2 px-4 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-sm hover:shadow-md"
             >
               <span class="hidden sm:inline">Next</span>
               <svg class="w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">

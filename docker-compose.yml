@@ -1,0 +1,5 @@
+services:
+    web:
+        image: "3-cha/se331-frontend:latest"
+        ports:
+        - 8001:80

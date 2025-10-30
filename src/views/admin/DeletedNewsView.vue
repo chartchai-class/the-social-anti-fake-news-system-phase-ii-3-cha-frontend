@@ -95,7 +95,8 @@ const confirmRestore = async () => {
     messageStore.updateMessages('News item restored successfully!');
     setTimeout(() => messageStore.resetMessages(), 3000);
 
-    handleNewsRestored(newsToRestore.value.id); 
+    handleNewsRestored(String(newsToRestore.value.id))
+
 
   } catch (error) {
     console.error('Error restoring news:', error);

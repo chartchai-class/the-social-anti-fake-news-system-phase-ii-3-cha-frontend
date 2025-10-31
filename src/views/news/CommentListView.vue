@@ -249,7 +249,7 @@ const nextPage = () => goToPage(page.value + 1);
 
       <!-- Page Info -->
       <div class="text-center mt-4">
-        <span class="text-sm text-gray-500 dark:text-gray-700">
+        <span class="text-sm text-gray-500 dark:text-gray-200">
           Showing {{ (page - 1) * limit + 1 }} to
           {{ Math.min(page * limit, totalComments) }} of
           {{ totalComments }} comments

@@ -6,7 +6,7 @@ This project is part of **SE331: Component-Based Software Development**.
 ## Team Members
 - **Teeranate Thotharat** – Student ID: 662115025  
 - **Siwalee Sanyakaittikun** – Student ID: 662115051  
-- **Aphichaya SUppakitkumjorn** – Student ID: 662115056  
+- **Aphichaya Suppakitkumjorn** – Student ID: 662115056  
 
 ---
 ## FrontEnd
@@ -15,8 +15,9 @@ This project is part of **SE331: Component-Based Software Development**.
 - [Github](https://github.com/chartchai-class/the-social-anti-fake-news-system-phase-ii-3-cha-Backend)
 ---
 ## VMs
-- FrontEnd :
-- BackEnd : 
+- FrontEnd : http://20.187.169.155:8001/
+- BackEnd : http://20.187.169.155:8999/
+- phpMyAdmin : http://20.187.169.155:9000/
 
 
 ---

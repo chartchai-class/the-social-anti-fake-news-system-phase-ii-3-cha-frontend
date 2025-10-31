@@ -3,3 +3,4 @@ services:
         image: "siwali/se331-frontend:latest"
         ports:
         - 8001:80
+        restart: always

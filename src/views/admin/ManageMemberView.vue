@@ -144,8 +144,13 @@ function nextPage() {
 
 <template>
   <div class="min-h-screen bg-gray-100 dark:bg-gradient-to-br dark:from-white dark:via-gray-400 dark:to-indigo-200 p-8">
-    <div class="pt-8 pb-4 text-center mb-4">
-      <h1 class="text-3xl font-bold text-black">Manage Member</h1>
+    <div class="max-w-5xl mx-auto mb-8">
+      <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 border-b-4 border-[#19B917] dark:border-green-500">
+        <div class="text-center">
+          <h1 class="text-4xl font-bold text-gray-800 dark:text-white mb-2">Manage Members</h1>
+          <p class="text-gray-600 dark:text-gray-300">Control user roles and permissions</p>
+        </div>
+      </div>
     </div>
     <div class="max-w-5xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
       <div class="p-6 border-b border-gray-200">
@@ -157,7 +162,7 @@ function nextPage() {
               @keydown.enter="fetchUsers"
               placeholder="Search by name or email... (Press Enter)"
               label="Search by name or email..."
-              class="w-full bg-[#78788029] border-gray-300"
+              class="w-full rounded-xl bg-[#78788029] border-gray-300"
             />
           </div>
           <div class="w-full md:w-auto">
@@ -205,7 +210,7 @@ function nextPage() {
                 @click="toggleSort('name')"
               >
                 <div class="flex items-center gap-2">
-                  <span>ชื่อ (Name)</span>
+                  <span>Name</span>
                   <span v-if="sortKey.startsWith('name')" class="text-gray-400">
                     <span v-if="sortKey.endsWith('asc')">▲</span>
                     <span v-else>▼</span>
@@ -218,7 +223,7 @@ function nextPage() {
                 @click="toggleSort('email')"
               >
                 <div class="flex items-center gap-2">
-                  <span>อีเมล (Email)</span>
+                  <span>Email</span>
                   <span v-if="sortKey.startsWith('email')" class="text-gray-400">
                     <span v-if="sortKey.endsWith('asc')">▲</span>
                     <span v-else>▼</span>
@@ -227,7 +232,7 @@ function nextPage() {
               </th>
 
               <th class="px-6 py-4 text-xl font-semibold text-gray-600 uppercase tracking-wider w-1/5">
-                สถานะ (Status)
+                Status
               </th>
             </tr>
           </thead>
@@ -294,7 +299,7 @@ function nextPage() {
             <button
               @click="prevPage"
               :disabled="currentPage === 1"
-              class="group flex items-center gap-2 bg-gray-100 hover:bg-[#19B917] hover:text-white text-gray-700 font-medium py-2 px-4 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-sm hover:shadow-md"
+              class="group flex items-center gap-2 bg-gray-100 hover:bg-[#19B917]  hover:text-white text-gray-700 dark:hover:bg-[#2f2b45] font-medium py-2 px-4 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-sm hover:shadow-md"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
@@ -308,7 +313,7 @@ function nextPage() {
                   v-if="p === 1 || p === totalPages || (p >= currentPage - 2 && p <= currentPage + 2)"
                   @click="goToPage(p)"
                   :class="{
-                    'bg-gradient-to-r from-[#19B917] to-green-600 text-white shadow-lg scale-110': p === currentPage,
+                    'bg-gradient-to-r from-[#19B917] to-green-600 dark:from-[#262141] dark:to-[#2c2169] text-white shadow-lg scale-110': p === currentPage,
                     'bg-gray-100 hover:bg-gray-200 text-gray-700': p !== currentPage
                   }"
                   class="w-10 h-10 rounded-xl font-medium transition-all duration-200 hover:shadow-md transform hover:scale-105"
@@ -324,7 +329,7 @@ function nextPage() {
             <button
               @click="nextPage"
               :disabled="currentPage === totalPages"
-              class="group flex items-center gap-2 bg-gray-100 hover:bg-[#19B917] hover:text-white text-gray-700 font-medium py-2 px-4 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-sm hover:shadow-md"
+              class="group flex items-center gap-2 bg-gray-100 hover:bg-[#19B917]  hover:text-white text-gray-700 dark:hover:bg-[#2f2b45] font-medium py-2 px-4 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-sm hover:shadow-md"
             >
               <span class="hidden sm:inline">Next</span>
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

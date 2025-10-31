@@ -86,11 +86,12 @@ const fetchNews = async ({ pushRoute = true } = {}) => {
     });
   }
 
+  const trimmedKeyword = keyword.value.trim();
   const res = await newsService.getNews(
     limit.value,
     page.value,
     filter.value,
-    keyword.value || undefined
+    trimmedKeyword || undefined
   );
 
   newsList.value = res.data;

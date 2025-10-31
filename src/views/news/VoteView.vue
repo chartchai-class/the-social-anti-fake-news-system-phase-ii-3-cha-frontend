@@ -1,15 +1,13 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useVotesStore } from '@/stores/votes'
 import VoteResultCard from '@/components/VoteResultCard.vue'
 import { useMessageStore } from '@/stores/message'
 import { useAuthStore } from '@/stores/auth'
-import { useForm, useField } from 'vee-validate'
-import * as yup from 'yup'
 import axios from 'axios'
-import { status } from 'nprogress'
 
+type Choice = 'not_fake' | 'fake'
 const route = useRoute()
 const router = useRouter()
 const newsId = String(route.params.id ?? '')
@@ -23,34 +21,6 @@ interface ImageAttachment {
   file?: File
   remoteUrl?: string
 }
-
-const voteSchema = yup.object({
-  choice: yup.string().required('Please select your voting option.'),
-  comment: yup
-    .string()
-    .trim()
-    .required('Please enter your comment before submitting.'),
-  imageUrlInput: yup
-    .string()
-    .trim()
-    .url('Please enter a valid image URL (starting with http or https)')
-    .optional(),
-})
-
-const { handleSubmit, errors } = useForm({
-  validationSchema: voteSchema,
-})
-
-type Choice = 'fake' | 'not_fake'
-const { value: choice } = useField<'not_fake' | 'fake' | ''>('choice')
-const { value: comment } = useField<string>('comment')
-const { value: imageUrlInput } = useField<string>('imageUrlInput')
-
-const isSubmitting = ref(false)
-const isUploadingImage = ref(false)
-const attachments = ref<{ id: string; previewUrl: string; remoteUrl?: string; file?: File }[]>([])
-const uploadError = ref<string | null>(null)
-const imageInput = ref<HTMLInputElement | null>(null)
 
 const createAttachmentId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
 
@@ -85,6 +55,20 @@ const uploadImageToSupabase = async (file: File): Promise<string> => {
   return urlCandidate
 }
 
+const choice = ref<Choice | ''>('')
+const comment = ref('')
+const imageInput = ref<HTMLInputElement | null>(null)
+const attachments = ref<ImageAttachment[]>([])
+const imageUrlInput = ref('')
+const uploadError = ref<string | null>(null)
+const isSubmitting = ref(false)
+const isUploadingImage = ref(false)
+const isDragOver = ref(false)
+
+const canSubmit = computed(
+  () => choice.value !== '' && !isSubmitting.value && !isUploadingImage.value,
+)
+
 const ensureAuthenticated = () => {
   if (authStore.token) {
     return true
@@ -116,6 +100,43 @@ onMounted(async () => {
     console.error('Failed to load vote summary:', error)
   }
 })
+
+watch(
+  imageUrlInput,
+  (value) => {
+    const trimmed = value.trim()
+    if (!trimmed) {
+      uploadError.value = null
+      return
+    }
+
+    let normalized: string
+    try {
+      normalized = new URL(trimmed).toString()
+    } catch {
+      uploadError.value = null
+      return
+    }
+
+    const alreadyExists = attachments.value.some(
+      (item) => item.remoteUrl === normalized || item.previewUrl === normalized,
+    )
+    if (alreadyExists) {
+      uploadError.value = 'This image has already been added.'
+      return
+    }
+
+    const id = createAttachmentId()
+    attachments.value.push({
+      id,
+      previewUrl: normalized,
+      remoteUrl: normalized,
+    })
+    imageUrlInput.value = ''
+    uploadError.value = null
+  },
+  { flush: 'post' },
+)
 
 const revokePreview = (attachment: ImageAttachment) => {
   if (attachment.previewUrl.startsWith('blob:')) {
@@ -150,13 +171,16 @@ const addFilesAsAttachments = (files: FileList | null) => {
   Array.from(files)
     .filter((file) => file.type.startsWith('image/'))
     .forEach((file) => {
-      const id = createAttachmentId()
-      const previewUrl = URL.createObjectURL(file)
-      attachments.value.push({ id, previewUrl, file })
+    const id = createAttachmentId()
+    const previewUrl = URL.createObjectURL(file)
+    attachments.value.push({
+      id,
+      previewUrl,
+      file,
     })
+  })
 }
 
-const isDragOver = ref(false)
 const onDragEnter = (event: DragEvent) => {
   event.preventDefault()
   event.stopPropagation()
@@ -193,9 +217,20 @@ const onDrop = (event: DragEvent) => {
 
 const onImageSelected = (event: Event) => {
   const input = event.target as HTMLInputElement
-  addFilesAsAttachments(input.files)
+  const selectedFiles = input.files
+
+  if (!selectedFiles || selectedFiles.length === 0) {
+    return
+  }
+
+  addFilesAsAttachments(selectedFiles)
   uploadError.value = null
-  if (imageInput.value) imageInput.value.value = ''
+
+  if (imageInput.value) {
+    imageInput.value.value = ''
+  } else {
+    input.value = ''
+  }
 }
 
 const ensureUploadedImageUrls = async (): Promise<string[]> => {
@@ -240,76 +275,69 @@ const ensureUploadedImageUrls = async (): Promise<string[]> => {
   }
 }
 
-onMounted(() => votes.fetchSummary(newsId))
-onBeforeUnmount(() => attachments.value.forEach((a) => URL.revokeObjectURL(a.previewUrl)))
+onBeforeUnmount(() => {
+  resetAttachments()
+})
 
-
-const onSubmit = handleSubmit(async (values) => {
-    if (!ensureAuthenticated()) return
-
-    isSubmitting.value = true
-    try {
-      const imageUrls = await ensureUploadedImageUrls()
-      await votes.castVote({
-        newsId,
-        comment: values.comment.trim(),
-        vote: values.choice as Choice,
-        imageUrl:
-          imageUrls.length > 0
-            ? imageUrls
-            : values.imageUrlInput
-            ? [values.imageUrlInput]
-            : undefined,
-        createdAt: new Date().toISOString(),
-      })
-
-      messageStore.updateMessages('Voting successful! Thank you 🙌')
-      setTimeout(() => messageStore.resetMessages(), 2000)
-      router.push({ name: 'news-comment-list-view', params: { id: newsId } })
-      choice.value = ''
-      comment.value = ''
-      imageUrlInput.value = ''
-      resetAttachments()
-    } catch (error) {
-      console.error('Failed to submit vote:', error)
-
-      let message = 'Failed to submit vote. Please try again.'
-
-      if (axios.isAxiosError(error)) {
-        const status = error.response?.status
-        const data = error.response?.data
-
-        if (status === 401) {
-          message = 'Please log in before voting.'
-        } else if (status === 400 || status === 409) {
-          if (typeof data === 'string') {
-            message = data
-          } else if (data && typeof data === 'object') {
-            message =
-              (data.message as string) ||
-              (data.error as string) ||
-              'You have already voted for this news.'
-          } else {
-            message = 'You have already voted for this news.'
-          }
-        }
-      }
-      messageStore.updateMessages(message)
-      setTimeout(() => messageStore.resetMessages(), 2000)
-    } finally {
-      isSubmitting.value = false
-    }
-  },
-  (errors) => {
-    console.warn('Validation failed:', errors)
-    messageStore.updateMessages('Please fill in all required fields before submitting.')
-    setTimeout(() => messageStore.resetMessages(), 2500)
+async function onSubmit() {
+  if (!ensureAuthenticated()) {
+    return
   }
-)
+
+  if (!canSubmit.value) {
+    messageStore.updateMessages('Please select your voting option and fill in your name before submitting.')
+    return
+  }
+
+  isSubmitting.value = true
+
+  let imageUrlsForPayload: string[] = []
+  try {
+    imageUrlsForPayload = await ensureUploadedImageUrls()
+  } catch (error) {
+    const message =
+      uploadError.value ??
+      'Could not upload the attached image. Please try again or remove the attachment.'
+    messageStore.updateMessages(message)
+    setTimeout(() => messageStore.resetMessages(), 2000)
+    isSubmitting.value = false
+    return
+  }
+
+  try {
+    await votes.castVote({
+      newsId,
+      comment: comment.value.trim() || undefined,
+      imageUrl: imageUrlsForPayload.length > 0 ? imageUrlsForPayload : undefined,
+      vote: choice.value as 'not_fake' | 'fake',
+      createdAt: new Date().toISOString(),
+    })
+
+    messageStore.updateMessages('Voting successful! Thank you 🙌')
+    setTimeout(() => messageStore.resetMessages(), 1000)
+
+    router.push({ name: 'news-comment-list-view', params: { id: newsId } })
+
+    choice.value = ''
+    comment.value = ''
+    resetAttachments()
+  } catch (error) {
+    console.error('Failed to submit vote:', error)
+    const message =
+      axios.isAxiosError(error) && error.response?.status === 401
+        ? 'Please log in before voting.'
+        : 'Failed to submit vote. Please try again.'
+    messageStore.updateMessages(message)
+    setTimeout(() => messageStore.resetMessages(), 2000)
+  } finally {
+    isSubmitting.value = false
+  }
+}
 </script>
 
 <template>
   <div class="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100]">
+    <!-- <div class="mx-auto max-w-4xl p-6"> -->
       <!-- Enhanced Result Card with backdrop -->
       <div class="relative">
         <div
@@ -410,9 +438,6 @@ const onSubmit = handleSubmit(async (values) => {
               </div>
             </label>
           </div>
-          <p v-if="errors.choice" class="text-red-500 text-sm text-center">
-            {{ errors.choice }}
-          </p>
 
           <!-- Form Fields -->
           <div
@@ -422,26 +447,19 @@ const onSubmit = handleSubmit(async (values) => {
 
               <!-- Comment Textarea -->
               <div class="group">
-                <label class="mb-4 block text-sm font-semibold text-gray-700">Your Comment
-                  <span class="ml-1 text-xs font-medium text-gray-500">(Required)</span>
-                 </label>
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Your Comment</label>
                 <textarea
                   rows="4"
                   placeholder="Comment here..."
                   v-model.trim="comment"
-                  class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-blue-500 focus:ring-0 transition-colors duration-200 bg-white/50 backdrop-blur-sm placeholder-gray-400 resize-none dark:text-gray-700"
+                  class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-blue-500 focus:ring-0 transition-colors duration-200 bg-white/50 backdrop-blur-sm placeholder-gray-400 resize-none"
                 ></textarea>
-                <p v-if="errors.comment" class="text-red-500 text-sm mt-1">
-                  {{ errors.comment }}
-                </p>
               </div>
 
               <!-- Image Upload -->
               <div class="group">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <label class="mb-4 block text-sm font-semibold text-gray-700">Cover Image
-                    <span class="ml-1 text-xs font-medium text-gray-500">(optional)</span>
-                  </label>
+                  <span class="text-sm font-semibold text-gray-700">Image Attachments (Optional)</span>
                   <button
                     v-if="attachments.length > 0"
                     type="button"
@@ -503,11 +521,8 @@ const onSubmit = handleSubmit(async (values) => {
                           type="url"
                           v-model="imageUrlInput"
                           placeholder="https://your-image-link.com/example.jpg"
-                          class="w-full rounded-xl border border-slate-200 bg-white/80 px-4 py-3 text-sm shadow-sm outline-none transition-all duration-200 focus:border-blue-400 focus:ring-2 focus:ring-blue-100 dark:text-gray-700"
+                          class="w-full rounded-xl border border-slate-200 bg-white/80 px-4 py-3 text-sm shadow-sm outline-none transition-all duration-200 focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
                         />
-                        <p v-if="errors.imageUrlInput" class="text-red-500 text-sm mt-1">
-                          {{ errors.imageUrlInput }}
-                        </p>
                       </div>
                       <p class="text-xs text-slate-500 sm:w-48">
                         We’ll preview the image automatically when the URL is valid.
@@ -593,10 +608,11 @@ const onSubmit = handleSubmit(async (values) => {
           </div>
 
           <!-- Submit Button -->
+          <!-- Submit Button -->
           <div class="flex justify-center pt-6">
             <button
               type="submit"
-              :disabled="isSubmitting || isUploadingImage"
+              :disabled="!canSubmit"
               class="group relative px-8 py-4 bg-gradient-to-r from-emerald-500 via-green-500 to-teal-500 text-white font-semibold rounded-full shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-md dark:bg-gradient-to-r dark:from-indigo-500 dark:via-purple-500 dark:to-purple-600 dark:hover:from-indigo-600 dark:hover:via-purple-600 dark:hover:to-purple-700"
             >
               <span v-if="!isSubmitting" class="flex items-center gap-2">
@@ -631,5 +647,6 @@ const onSubmit = handleSubmit(async (values) => {
           </div>
         </form>
       </section>
+    <!-- </div> -->
   </div>
 </template>

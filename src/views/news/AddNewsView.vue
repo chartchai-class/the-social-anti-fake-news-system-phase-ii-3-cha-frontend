@@ -17,7 +17,9 @@ const validationSchema = yup.object({
   topic: yup.string().trim().required('Topic is required'),
   shortDetail: yup.string().trim().required('Short detail is required'),
   fullDetail: yup.string().trim().required('Full detail is required'),
-  imageUrl: yup.string().trim().required('Image is required')
+  imageUrl: yup
+    .string()
+    .trim()
     .test('valid-url', 'Please provide a valid URL', (value: string | undefined) => {
       if (!value) {
         return true
@@ -279,14 +281,14 @@ onMounted(() => {
           <div class="lg:col-span-2 space-y-6">
             <!-- Headline -->
             <div class="rounded-lg bg-white p-6 shadow">
-              <label class="mb-2 block text-sm font-medium text-gray-700 ">
-                Topic <span class="ml-1 text-xs text-gray-500">(Required)</span>
+              <label class="mb-2 block text-sm font-medium text-gray-700">
+                Topic <span class="text-red-500">*</span>
               </label>
               <input
                 v-model="topic"
                 type="text"
                 placeholder="Enter the news Topic..."
-                class="w-full rounded-lg border border-gray-300 px-4 py-2.5 dark:text-gray-700 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
+                class="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
               />
               <p v-if="topicError" class="mt-2 text-sm text-red-600">
                 {{ topicError }}
@@ -296,13 +298,13 @@ onMounted(() => {
             <!-- Summary -->
             <div class="rounded-lg bg-white p-6 shadow">
               <label class="mb-2 block text-sm font-medium text-gray-700">
-                ShortDetail <span class="ml-1 text-xs text-gray-500">(Required)</span>
+                ShortDetail <span class="text-red-500">*</span>
               </label>
               <textarea
                 v-model="shortDetail"
                 rows="3"
                 placeholder="Provide a short Detail of the news..."
-                class="w-full rounded-lg border border-gray-300 px-4 py-2.5 dark:text-gray-700 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
+                class="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
               ></textarea>
               <p v-if="shortDetailError" class="mt-2 text-sm text-red-600">
                 {{ shortDetailError }}
@@ -312,13 +314,13 @@ onMounted(() => {
             <!-- Full Details -->
             <div class="rounded-lg bg-white p-6 shadow">
               <label class="mb-2 block text-sm font-medium text-gray-700">
-                Full Details <span class="ml-1 text-xs text-gray-500">(Required)</span>
+                Full Details <span class="text-red-500">*</span>
               </label>
               <textarea
                 v-model="fullDetail"
                 rows="10"
                 placeholder="Write the full story here..."
-                class="w-full rounded-lg border border-gray-300 px-4 py-2.5 dark:text-gray-700 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
+                class="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
               ></textarea>
               <p v-if="fullDetailError" class="mt-2 text-sm text-red-600">
                 {{ fullDetailError }}
@@ -330,9 +332,7 @@ onMounted(() => {
           <div class="space-y-6">
             <!-- Image Upload -->
             <div class="rounded-lg bg-white p-6 shadow">
-              <label class="mb-4 block text-sm font-medium text-gray-700">Cover Image
-                <span class="ml-1 text-xs text-gray-500">(Required)</span>
-              </label>
+              <label class="mb-4 block text-sm font-medium text-gray-700">Cover Image</label>
 
               <!-- Upload Button -->
               <label class="block cursor-pointer rounded-lg border-2 border-dashed border-gray-300 p-6 text-center transition hover:border-green-500 hover:bg-green-50">
@@ -371,7 +371,7 @@ onMounted(() => {
                   v-model="imageUrl"
                   type="url"
                   placeholder="https://example.com/image.jpg"
-                  class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:text-gray-700 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
+                  class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
                 />
                 <p v-if="imageUrlError" class="text-xs text-red-600">
                   {{ imageUrlError }}

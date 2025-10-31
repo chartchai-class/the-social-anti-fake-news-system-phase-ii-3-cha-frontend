@@ -131,7 +131,7 @@ onMounted(() => {
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/nprogress/0.2.0/nprogress.min.css" />
 
   <!-- Changed background color slightly to differentiate from HomeView -->
-  <div class="min-h-screen bg-gray-50 p-8">
+  <div class="min-h-screen bg-gray-50 dark:bg-gradient-to-br dark:from-white dark:via-gray-400 dark:to-indigo-200 p-8">
 
     <div class="container mx-auto px-4 py-8 pb-24 max-w-6xl">
 
@@ -278,4 +278,3 @@ onMounted(() => {
 
   </div>
 </template>
-

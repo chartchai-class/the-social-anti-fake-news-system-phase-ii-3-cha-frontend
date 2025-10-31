@@ -18,7 +18,7 @@ const { news } = storeToRefs(store)
           <!-- Back Button -->
           <div class="mb-4">
             <RouterLink :to="{ name: 'home-view' }" 
-              class="inline-flex items-center gap-2 text-gray-600 hover:text-[#19B917] font-medium transition-colors duration-200 group">
+              class="inline-flex items-center gap-2 text-gray-600 dark:text-black hover:text-[#19B917] dark:hover:text-[#19B917] font-medium transition-colors duration-200 group">
               <svg class="w-5 h-5 transition-transform group-hover:-translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
               </svg>

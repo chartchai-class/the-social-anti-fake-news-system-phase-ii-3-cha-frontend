@@ -8,11 +8,13 @@ import "nprogress/nprogress.css";
 import ConfirmDelete from "@/components/ConfirmDelete.vue";
 import { useMessageStore } from "@/stores/message";
 import commentService from "@/services/CommentService";
+import { useVotesStore } from "@/stores/votes";
 
 
 const route = useRoute();
 const router = useRouter();
 const messageStore = useMessageStore();
+const votesStore = useVotesStore();
 
 const newsId = String(route.params.id ?? "");
 const comments = ref<any[]>([]);
@@ -56,6 +58,14 @@ const confirmDelete = async () => {
 const page = ref(Number(route.query._page) || 1);
 const limit = ref(Number(route.query.limit) || 3);
 
+const refreshVoteSummary = async () => {
+  try {
+    await votesStore.fetchSummary(newsId);
+  } catch (error) {
+    console.error("Failed to refresh vote summary:", error);
+  }
+};
+
 const fetchComments = async ({ pushRoute = true } = {}) => {
   try {
     NProgress.start();
@@ -73,6 +83,8 @@ const fetchComments = async ({ pushRoute = true } = {}) => {
     const res = await commentService.getComments(newsId, page.value, limit.value);
     comments.value = res.data;
     totalComments.value = Number(res.headers["x-total-count"]);
+
+    refreshVoteSummary();
 
     // scroll to comment section
     const commentSection = document.getElementById("comments-section");
@@ -185,53 +197,59 @@ const nextPage = () => goToPage(page.value + 1);
 
     <!-- Enhanced Pagination -->
     <div v-if="totalPages > 1" class="mt-12 mb-8">
-      <div class="flex items-center justify-center space-x-1">
-
-        <!-- Previous Button -->
-        <button
-          @click="prevPage"
-          :disabled="page === 1"
-          class="flex items-center px-4 py-2 rounded-lg font-medium transition-all duration-200 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 hover:border-gray-400 hover:shadow-sm disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:border-gray-300 disabled:hover:shadow-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-        >
-          <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
-          </svg>
-          Previous
-        </button>
-
-        <!-- Page Numbers -->
-        <div class="flex items-center space-x-1 mx-4">
-          <button
-            v-for="p in totalPages"
-            :key="p"
-            @click="goToPage(p)"
-            :class="[
-              'w-10 h-10 rounded-lg font-semibold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2',
-              page === p
-                ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25 transform scale-105'
-                : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 hover:border-gray-400 hover:shadow-sm',
-            ]"
-          >
-            {{ p }}
-          </button>
+      <div class="bg-white dark:bg-gray-300 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-100 p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="text-gray-600 dark:text-black font-medium">
+          Page {{ page }} of {{ totalPages }}
+          <span class="text-gray-400">•</span>
+          Showing {{ Math.min(limit, totalComments - (page - 1) * limit) }} of {{ totalComments }} comments
         </div>
 
-        <!-- Next Button -->
-        <button
-          @click="nextPage"
-          :disabled="page === totalPages"
-          class="flex items-center px-4 py-2 rounded-lg font-medium transition-all duration-200 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 hover:border-gray-400 hover:shadow-sm disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:border-gray-300 disabled:hover:shadow-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-        >
-          Next
-          <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-          </svg>
-        </button>
+        <div class="flex items-center gap-2">
+          <!-- Previous Button -->
+          <button
+            @click="prevPage"
+            :disabled="page === 1"
+            class="group flex items-center gap-2 bg-gray-100 hover:bg-[#19B917] hover:text-white dark:bg-gray-200 dark:hover:bg-[#2f2b45] text-gray-700 font-medium py-2 px-4 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-sm hover:shadow-md"
+          >
+            <svg class="w-4 h-4 transition-transform group-hover:-translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+            </svg>
+            <span class="hidden sm:inline">Previous</span>
+          </button>
+
+          <!-- Page Numbers -->
+          <div class="flex gap-1">
+            <template v-for="p in totalPages" :key="p">
+              <button
+                @click="goToPage(p)"
+                :class="{
+                  'bg-gradient-to-r from-[#19B917] to-green-600 dark:from-[#262141] dark:to-[#2c2169] text-white shadow-lg scale-110': page === p,
+                  'bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-gray-200 dark:hover:bg-gray-300': page !== p
+                }"
+                class="w-10 h-10 rounded-xl font-medium transition-all duration-200 hover:shadow-md transform hover:scale-105"
+              >
+                {{ p }}
+              </button>
+            </template>
+          </div>
+
+          <!-- Next Button -->
+          <button
+            @click="nextPage"
+            :disabled="page === totalPages"
+            class="group flex items-center gap-2 bg-gray-100 hover:bg-[#19B917] hover:text-white dark:bg-gray-200 dark:hover:bg-[#2f2b45] text-gray-700 font-medium py-2 px-4 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-sm hover:shadow-md"
+          >
+            <span class="hidden sm:inline">Next</span>
+            <svg class="w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+            </svg>
+          </button>
+        </div>
       </div>
 
       <!-- Page Info -->
       <div class="text-center mt-4">
-        <span class="text-sm text-gray-500">
+        <span class="text-sm text-gray-500 dark:text-gray-200">
           Showing {{ (page - 1) * limit + 1 }} to
           {{ Math.min(page * limit, totalComments) }} of
           {{ totalComments }} comments

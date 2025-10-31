@@ -94,7 +94,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-gradient-to-br from-slate-50 via-white to-emerald-50">
+  <div class="min-h-screen bg-gradient-to-br from-slate-50 via-white to-emerald-50 dark:from-white dark:via-gray-400 dark:to-indigo-200">
   <header
   class="w-full h-20 flex items-center justify-between bg-white/90 backdrop-blur-md border-b border-slate-200 px-10 shadow-sm"
 >
@@ -110,7 +110,7 @@ onMounted(() => {
   <RouterLink
     v-if="!authStore.token"
     to="/login"
-    class="px-6 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold rounded-full shadow-sm transition-transform hover:scale-105"
+    class="px-6 py-2.5 bg-white/20 hover:bg-white/30 text-white font-semibold rounded-full shadow-sm transition-transform hover:scale-105"
   >
     🔑 Sign in
   </RouterLink>

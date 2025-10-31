@@ -4,9 +4,8 @@
 <template>
   <div class="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100">
 
-    <div class="bg-white shadow-sm border-b border-gray-200">
-      <div class="container mx-auto px-4 py-6">
-        <div class="max-w-4xl mx-auto">
+    <div class="bg-[#a8b0d043] shadow-sm border-b border-gray-200">
+      <div class="container px-4 pt-6 max-w-4xl mx-auto">
           <!-- Back Button to Home -->
           <div class="mb-4">
             <RouterLink :to="{ name: 'home-view' }"
@@ -17,16 +16,15 @@
               <span>Back to Home</span>
             </RouterLink>
           </div>
-            <h1 class="text-4xl font-semibold text-center text-green-600">Admin Dashboard</h1>
-        </div>
+            <h1 class="text-5xl font-semibold text-center text-green-600">Admin Dashboard</h1>
       </div>
     </div>
 
     <!-- Navigation Tabs Section -->
-    <div class="sticky top-0 z-30 bg-white/95 backdrop-blur-md shadow-sm border-b border-gray-100">
+    <div class="sticky top-0 z-30 bg-[#d9deef43] backdrop-blur-md shadow-sm border-b border-gray-100">
       <div class="container mx-auto px-4 py-4">
         <nav class="flex justify-center">
-          <div class="inline-flex bg-gray-100 rounded-2xl p-1 shadow-inner">
+          <div class="inline-flex bg-[#7589937c] border-gray-800 rounded-2xl p-1 shadow-inner">
 
             <!-- Link to Manage Members -->
             <RouterLink :to="{ name: 'manage-member-view' }"
@@ -71,4 +69,3 @@
 
   </div>
 </template>
-

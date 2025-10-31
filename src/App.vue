@@ -149,7 +149,7 @@ watch(isDark, (newVal) => {
 
           <!-- Dark Mode Toggle -->
           <button @click="isDark = !isDark"
-                  class="absolute right-[-70px] px-1.5 py-1.5 rounded-full bg-white/20 hover:bg-white/30 transition-colors duration-300 w-20 h-10">
+                  class="flex items-center justify-between w-16 sm:w-20 h-9 sm:h-10 bg-white/20 rounded-full p-1 absolute right-4">
             <div class="absolute inset-0 rounded-full transition-colors duration-300"
               :class="isDark ? 'bg-indigo-600' : 'bg-amber-400'">
             </div>

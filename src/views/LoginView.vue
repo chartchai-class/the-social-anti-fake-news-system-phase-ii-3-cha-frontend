@@ -60,7 +60,7 @@ const onSubmit = handleSubmit(async (values: LoginFormValues) => {
 </script>
 
 <template>
-  <div class="flex items-center justify-center min-h-screen bg-gradient-to-br from-green-50 to-green-100">
+  <div class="flex items-center justify-center min-h-screen bg-gradient-to-br from-green-50 to-green-100 dark:from-white dark:via-gray-400 dark:to-indigo-200">
     <!-- Card Container -->
     <div class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-md">
       <!-- Title -->
@@ -98,7 +98,7 @@ const onSubmit = handleSubmit(async (values: LoginFormValues) => {
         <!-- Button -->
         <button
           type="submit"
-          class="bg-green-500 hover:bg-green-600 text-white font-semibold py-3 rounded-lg mt-2 transition-colors duration-200 shadow-md hover:shadow-lg"
+          class="bg-gradient-to-r from-[#19B917] to-green-600 hover:from-[#159a14] hover:to-green-700 text-white font-semibold py-3 rounded-lg mt-2 transition-all duration-200 shadow-md hover:shadow-lg dark:bg-gradient-to-r dark:from-indigo-500 dark:to-purple-600 dark:hover:from-indigo-600 dark:hover:to-purple-700"
         >
           Login
         </button>
@@ -119,7 +119,7 @@ const onSubmit = handleSubmit(async (values: LoginFormValues) => {
         Don't have an account?
         <RouterLink
           :to="{ name: 'register' }"
-          class="font-semibold text-green-600 hover:text-green-500 transition-colors"
+          class="font-semibold text-green-600 hover:text-green-500 dark:text-indigo-300 dark:hover:text-indigo-200 transition-colors"
         >
           Sign Up
         </RouterLink>

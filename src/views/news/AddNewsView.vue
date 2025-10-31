@@ -17,9 +17,7 @@ const validationSchema = yup.object({
   topic: yup.string().trim().required('Topic is required'),
   shortDetail: yup.string().trim().required('Short detail is required'),
   fullDetail: yup.string().trim().required('Full detail is required'),
-  imageUrl: yup
-    .string()
-    .trim()
+  imageUrl: yup.string().trim().required('Image is required')
     .test('valid-url', 'Please provide a valid URL', (value: string | undefined) => {
       if (!value) {
         return true
@@ -255,7 +253,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-gradient-to-br from-green-50 to-emerald-100">
+  <div class="min-h-screen bg-gradient-to-br from-green-50 to-emerald-100 dark:from-white dark:via-gray-400 dark:to-indigo-200">
     <div class="mx-auto max-w-6xl px-4 py-8">
       <!-- Header -->
       <div class="mb-8">
@@ -281,14 +279,14 @@ onMounted(() => {
           <div class="lg:col-span-2 space-y-6">
             <!-- Headline -->
             <div class="rounded-lg bg-white p-6 shadow">
-              <label class="mb-2 block text-sm font-medium text-gray-700">
-                Topic <span class="text-red-500">*</span>
+              <label class="mb-2 block text-sm font-medium text-gray-700 ">
+                Topic <span class="ml-1 text-xs text-gray-500">(Required)</span>
               </label>
               <input
                 v-model="topic"
                 type="text"
                 placeholder="Enter the news Topic..."
-                class="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
+                class="w-full rounded-lg border border-gray-300 px-4 py-2.5 dark:text-gray-700 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
               />
               <p v-if="topicError" class="mt-2 text-sm text-red-600">
                 {{ topicError }}
@@ -298,13 +296,13 @@ onMounted(() => {
             <!-- Summary -->
             <div class="rounded-lg bg-white p-6 shadow">
               <label class="mb-2 block text-sm font-medium text-gray-700">
-                ShortDetail <span class="text-red-500">*</span>
+                ShortDetail <span class="ml-1 text-xs text-gray-500">(Required)</span>
               </label>
               <textarea
                 v-model="shortDetail"
                 rows="3"
                 placeholder="Provide a short Detail of the news..."
-                class="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
+                class="w-full rounded-lg border border-gray-300 px-4 py-2.5 dark:text-gray-700 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
               ></textarea>
               <p v-if="shortDetailError" class="mt-2 text-sm text-red-600">
                 {{ shortDetailError }}
@@ -314,13 +312,13 @@ onMounted(() => {
             <!-- Full Details -->
             <div class="rounded-lg bg-white p-6 shadow">
               <label class="mb-2 block text-sm font-medium text-gray-700">
-                Full Details <span class="text-red-500">*</span>
+                Full Details <span class="ml-1 text-xs text-gray-500">(Required)</span>
               </label>
               <textarea
                 v-model="fullDetail"
                 rows="10"
                 placeholder="Write the full story here..."
-                class="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
+                class="w-full rounded-lg border border-gray-300 px-4 py-2.5 dark:text-gray-700 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
               ></textarea>
               <p v-if="fullDetailError" class="mt-2 text-sm text-red-600">
                 {{ fullDetailError }}
@@ -332,7 +330,9 @@ onMounted(() => {
           <div class="space-y-6">
             <!-- Image Upload -->
             <div class="rounded-lg bg-white p-6 shadow">
-              <label class="mb-4 block text-sm font-medium text-gray-700">Cover Image</label>
+              <label class="mb-4 block text-sm font-medium text-gray-700">Cover Image
+                <span class="ml-1 text-xs text-gray-500">(Required)</span>
+              </label>
 
               <!-- Upload Button -->
               <label class="block cursor-pointer rounded-lg border-2 border-dashed border-gray-300 p-6 text-center transition hover:border-green-500 hover:bg-green-50">
@@ -371,7 +371,7 @@ onMounted(() => {
                   v-model="imageUrl"
                   type="url"
                   placeholder="https://example.com/image.jpg"
-                  class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
+                  class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:text-gray-700 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200"
                 />
                 <p v-if="imageUrlError" class="text-xs text-red-600">
                   {{ imageUrlError }}
@@ -433,7 +433,7 @@ onMounted(() => {
             <button
               type="submit"
               :disabled="!canSubmit"
-              class="rounded-lg bg-green-600 px-8 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+              class="rounded-lg bg-gradient-to-r from-[#19B917] to-green-600 hover:from-[#159a14] hover:to-green-700 px-8 py-2.5 text-sm font-medium text-white shadow-sm transition focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-gradient-to-r dark:from-indigo-500 dark:to-purple-600 dark:hover:from-indigo-600 dark:hover:to-purple-700 dark:focus:ring-indigo-500"
             >
               <span v-if="!isSubmitting">Publish News</span>
               <span v-else>Publishing...</span>

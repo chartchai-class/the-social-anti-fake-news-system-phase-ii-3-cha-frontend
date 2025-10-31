@@ -94,37 +94,20 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-gradient-to-br from-slate-50 via-white to-emerald-50">
+  <div class="min-h-screen bg-gradient-to-br from-slate-50 via-white to-emerald-50 dark:from-white dark:via-gray-400 dark:to-indigo-200">
   <header
-  class="w-full h-20 flex items-center justify-between bg-white/90 backdrop-blur-md border-b border-slate-200 px-10 shadow-sm"
+  
 >
-  <!-- Title -->
-  <h1
-    class="text-[1.5rem] font-semibold text-slate-900 leading-none tracking-tight mt-1"
-  >
-    My Profile
-  </h1>
-
-  <!-- Button -->
-  <div class="flex items-center">
-  <RouterLink
-    v-if="!authStore.token"
-    to="/login"
-    class="px-6 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold rounded-full shadow-sm transition-transform hover:scale-105"
-  >
-    🔑 Sign in
-  </RouterLink>
+  <div class="bg-[#a8b0d043] shadow-sm border-b border-gray-200">
+      <div class="container px-4 pt-6 max-w-4xl mx-auto">
+          <!-- Back Button to Home -->
+          <div class="mb-4">
+          </div>
+            <h1 class="text-5xl font-semibold text-center text-[#00bd03] dark:text-[#1bba13f3]">My Profile</h1>
+      </div>
 </div>
 
 </header>
-
-
-
-
-
-
-
-
     <!-- Main Content -->
     <div class="max-w-5xl mx-auto py-12 px-6 grid grid-cols-1 md:grid-cols-3 gap-8">
       <!-- Sidebar -->

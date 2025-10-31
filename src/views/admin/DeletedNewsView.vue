@@ -107,7 +107,7 @@ const confirmRestore = async () => {
   }
 };
 
-const handleNewsRestored = (restoredNewsId: string) => {
+const handleNewsRestored = (restoranyedNewsId: string) => {
   if (paginatedNews.value.length === 1 && page.value > 1) {
     page.value--; 
   } else {
@@ -132,23 +132,23 @@ onMounted(() => {
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/nprogress/0.2.0/nprogress.min.css" />
 
   <!-- Changed background color slightly to differentiate from HomeView -->
-  <div class="min-h-screen bg-gray-50 p-8">
+  <div class="min-h-screen bg-gray-50 dark:bg-gradient-to-br dark:from-white dark:via-gray-400 dark:to-indigo-200 p-8">
 
-    <div class="container mx-auto px-4 py-8 pb-24 max-w-6xl">
-
-      <!-- Removed Search/Add News section, added a title -->
-      <h1 class="text-3xl font-bold text-gray-800 mb-6">
-        Deleted News Archive
-      </h1>
-      <p class="text-gray-600 mb-8">
-        These news items have been soft-deleted and are only visible to administrators.
-      </p>
+    <div class="container mx-auto px-4  max-w-6xl">
+      <div class="max-w-5xl mx-auto mb-8">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 border-b-4 border-[#19B917] dark:border-green-500">
+          <div class="text-center">
+            <h1 class="text-4xl font-bold text-gray-800 dark:text-white mb-2">Deleted News Archive</h1>
+            <p class="text-gray-600 dark:text-gray-300">These news items have been soft-deleted and are only visible to administrators.</p>
+          </div>
+        </div>
+      </div>
 
       <!-- Filter bar removed -->
 
       <div class="grid gap-6 mb-8">
         <div v-if="paginatedNews.length === 0" class="col-span-full">
-          <div class="bg-white rounded-2xl shadow-lg border border-gray-100 p-12 text-center">
+          <div class="bg-white dark:bg-slate-200 rounded-2xl shadow-lg border border-gray-100 p-12 text-center">
             <div class="w-16 h-16 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center">
               <span class="text-4xl">🗂️</span> <!-- New icon for empty state -->
             </div>
@@ -198,7 +198,7 @@ onMounted(() => {
                   v-if="p === 1 || p === totalPages || (p >= page - 2 && p <= page + 2)"
                   @click="page = p; scrollToTop()"
                   :class="{
-                    'bg-gradient-to-r from-[#19B917] to-green-600 text-white shadow-lg scale-110': p === page,
+                    'bg-gradient-to-r from-[#19B917] to-green-600 dark:from-[#262141] dark:to-[#2c2169] text-white shadow-lg scale-110': p === page,
                     'bg-gray-100 hover:bg-gray-200 text-gray-700': p !== page
                   }"
                   class="w-10 h-10 rounded-xl font-medium transition-all duration-200 hover:shadow-md transform hover:scale-105"
@@ -215,7 +215,7 @@ onMounted(() => {
             <button
               @click="page++; scrollToTop()"
               :disabled="page === totalPages"
-              class="group flex items-center gap-2 bg-gray-100 hover:bg-[#19B917] hover:text-white text-gray-700 font-medium py-2 px-4 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-sm hover:shadow-md"
+              class="group flex items-center gap-2 bg-gray-100 hover:bg-[#19B917]  hover:text-white text-gray-700 dark:hover:bg-[#2f2b45] font-medium py-2 px-4 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-sm hover:shadow-md"
             >
               <span class="hidden sm:inline">Next</span>
               <svg class="w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -279,4 +279,3 @@ onMounted(() => {
 
   </div>
 </template>
-
